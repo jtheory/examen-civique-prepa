@@ -6,6 +6,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 
 - **Entraînement** : on répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
 - **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
+- **Ambiance** : « Sobre » par défaut (ni animation ni son) ; « Ludique » fête les bonnes réponses (confettis, sons synthétisés, score qui défile après l'examen blanc avec des points bonus au-delà de 32). Réglable dans Entraînement ou Infos ; les animations respectent le réglage « réduire les animations » du téléphone.
 
 ## Sources
 
@@ -28,6 +29,7 @@ public/               le site, publié tel quel
   questions.js        questions de connaissance
   scenarios.js        mises en situation
   app.js              l'application
+  fete.js             ambiance ludique : animations et sons
   sw.js               fonctionnement hors connexion
 scripts/              vérification des questions
 sources/              documents de travail (non versionnés)

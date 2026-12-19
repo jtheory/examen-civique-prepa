@@ -1,6 +1,6 @@
 // Réseau d'abord (3 s au plus), sinon copie locale : à jour en ligne, utilisable hors connexion.
-const CACHE = 'examen-civique-v3';
-const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'questions.js', 'scenarios.js', 'manifest.webmanifest', 'qr.svg', 'logo.svg', 'icon-maskable.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'examen-civique-v4';
+const FICHIERS = ['./', 'index.html', 'style.css', 'fete.js', 'app.js', 'questions.js', 'scenarios.js', 'manifest.webmanifest', 'qr.svg', 'logo.svg', 'icon-maskable.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('examen-civique-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

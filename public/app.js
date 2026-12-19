@@ -16,10 +16,11 @@ const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 
 // ── Sauvegarde locale ───────────────────────────────────
 const CLE = 'examen-civique-1';
-const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true } };
+const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true, ambiance: 'sobre', son: true } };
 try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; S.v = v.v; } else S.v = 2; } catch { }
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch { } };
+FETE.regler(() => ({ on: S.opt.ambiance === 'ludique', son: S.opt.son }));
 // su = « Je la savais » ; juste = bonne réponse, sans avis ; choix = juste mais marquée « À revoir » ; faux = erreur
 const aRevoir = q => ['faux', 'choix'].includes(S.prog[q.id]?.s);
 function noter(q, juste, su) { // su : true, false ou null (pas d'avis)
@@ -88,6 +89,20 @@ function accueil() {
       h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)))))))));
 }
 
+// ── Ambiance : « Sobre » (rien ne bouge) ou « Ludique » (animations, sons) ──
+function ambiance() {
+  const o = S.opt, bas = h('div', {});
+  const son = () => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: o.son, onchange: e => { o.son = e.target.checked; sauver(); FETE.jouer('juste'); } }), h('span', {}, 'Sons'));
+  const maj = () => bas.replaceChildren(h('p', { class: 'small soft' }, o.ambiance === 'ludique' ? 'Animations et petits sons pour fêter les bonnes réponses et les examens réussis.' : 'Ni animation ni son. Choisissez « Ludique » pour fêter vos bonnes réponses.'), o.ambiance === 'ludique' && son());
+  const f = h('fieldset', { class: 'carte' }, h('legend', {}, 'Ambiance'),
+    h('div', { class: 'seg' }, [['sobre', 'Sobre'], ['ludique', 'Ludique']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'ambiance', value: v, checked: o.ambiance === v, onchange: e => {
+      o.ambiance = v; sauver(); maj();
+      if (v === 'ludique') { FETE.jouer('juste'); FETE.eclat(e.target.parentNode); }
+    } }), t))), bas);
+  maj();
+  return f;
+}
+
 // ── Entraînement ────────────────────────────────────────
 let ses = null;
 function reglages() {
@@ -103,6 +118,7 @@ function reglages() {
   page(h('h1', {}, 'Entraînement'),
     h('fieldset', { class: 'carte' }, h('legend', {}, 'Méthode'), coche('Répondre à voix haute avant de voir les choix', o.voix, v => o.voix = v),
       h('p', { class: 'small soft' }, 'Conseillé. Après chaque bonne réponse, indiquez si vous la saviez ou si elle est à revoir.')),
+    ambiance(),
     h('fieldset', { class: 'carte' }, h('legend', {}, 'Questions'), radio('quoi', [['tout', 'Toutes'], ['revoir', 'À revoir']]),
       h('p', { class: 'small soft' }, '« À revoir » : vos erreurs et les questions que vous avez marquées.')),
     h('fieldset', { class: 'carte' }, h('legend', {}, 'Thèmes'), THEMES.map((t, i) => coche(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
@@ -135,11 +151,15 @@ function session() {
     zone.replaceChildren(h('div', { class: 'opts' }, bs), suites);
     function repondre(o) {
       const juste = o === q.a;
+      ses.serie = juste ? (ses.serie || 0) + 1 : 0;
       bs.forEach((b, i) => { b.disabled = true; if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
-      const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
+      const serie = FETE.on() && juste && ses.serie >= 3 && h('p', { class: 'serie' }, `${ses.serie} bonnes réponses d’affilée`);
+      const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
-      else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => suite(true, true), 'main')));
+      else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => { FETE.jouer('savais'); suite(true, true); }, 'main')));
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
+      if (juste) { FETE.jouer(ses.serie % 5 ? 'juste' : 'serie'); FETE.pop(bs[opts.indexOf(q.a)]); FETE.eclat(bs[opts.indexOf(q.a)], ses.serie % 5 ? 16 : 32); FETE.pop(serie); }
+      else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }
       suites.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   };
@@ -151,13 +171,15 @@ function finSession() {
   const { r, fait } = ses;
   ses = null;
   const ligne = (t, n) => h('tr', {}, h('td', {}, t), h('td', {}, String(n)));
-  page(h('h1', {}, 'Séance terminée'), h('p', {}, fait > 1 ? `${fait} questions travaillées, résultat au premier essai :` : 'Une question travaillée :'),
+  const parfait = FETE.on() && fait >= 3 && !r.revoir;
+  page(h('h1', {}, 'Séance terminée'), parfait && h('p', { class: 'bravo' }, 'Sans faute !'), h('p', {}, fait > 1 ? `${fait} questions travaillées, résultat au premier essai :` : 'Une question travaillée :'),
     h('div', { class: 'carte' }, h('table', {}, h('tbody', {}, ligne('Acquises', r.su), r.juste > 0 && ligne('Justes', r.juste), ligne('À revoir', r.revoir)))),
     btn('Nouvelle séance', () => aller('entrainement'), 'main'), btn('Accueil', () => aller('')));
+  if (parfait) { FETE.jouer('reussi'); FETE.pluie(); } else FETE.jouer('fin');
 }
 
 // ── Examen blanc ────────────────────────────────────────
-let tic = null;
+let tic = null, vientDeValider = false;
 function introExamen() {
   if (S.exam) return aller('examen/passer');
   page(h('h1', {}, 'Examen blanc'),
@@ -180,13 +202,16 @@ const entete = (X, temps, i) => [h('div', { class: 'bar' }, abandon(), temps, h(
 // Correction immédiate : le chronomètre est en pause
 function correction(X) {
   clearInterval(tic);
-  const it = X.qs[X.montre], q = parId[it.id], e = etat(X, it);
+  const it = X.qs[X.montre], q = parId[it.id], e = etat(X, it), frais = vientDeValider;
+  vientDeValider = false;
   const suite = () => { X.fin += Date.now() - X.pause; X.pause = X.montre = null; sauver(); examen(); };
   pageJeu(entete(X, h('span', { class: 'time' }, mmss(X.fin - X.pause), h('span', { class: 'small soft' }, ' en pause')), X.montre),
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t),
     h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
     h('div', { class: 'fb ' + e, role: 'status' }, h('p', {}, h('b', {}, { ok: 'C’est juste.', ko: 'Ce n’est pas la bonne réponse.', n: 'Vous n’avez pas choisi de réponse.' }[e])), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q))),
     btn(X.file.length ? 'Question suivante' : 'Voir le résultat', suite, 'main'));
+  if (frais && e === 'ok') { FETE.jouer('juste'); FETE.pop(app.querySelector('.opt.good')); FETE.eclat(app.querySelector('.opt.good')); }
+  else if (frais && e === 'ko') { FETE.jouer('faux'); FETE.secouer(app.querySelector('.opt.bad')); }
 }
 function examen() {
   const X = S.exam;
@@ -201,7 +226,7 @@ function examen() {
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), h('p', { class: 'tag' }, 'Sélectionnez la bonne réponse'),
     h('div', { class: 'opts', role: 'radiogroup', 'aria-label': 'Réponses' }, it.o.map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'r', checked: X.sel === o, onchange: () => { X.sel = o; sauver(); } }), h('span', {}, o)))),
     h('div', { class: X.file.length > 1 ? 'duo' : '' }, X.file.length > 1 && btn('Passer', () => { it.p = true; X.file.push(X.file.shift()); avancer(); }),
-      btn('Valider', () => { it.r = X.sel; it.v = true; X.file.shift(); if (X.corr) { X.montre = i; X.pause = Date.now(); } avancer(); }, 'main')));
+      btn('Valider', () => { it.r = X.sel; it.v = true; X.file.shift(); if (X.corr) { X.montre = i; X.pause = Date.now(); vientDeValider = true; } avancer(); }, 'main')));
   clearInterval(tic); tic = setInterval(maj, 500); maj();
 }
 let dernier = null;
@@ -217,9 +242,32 @@ function finExamen() {
 }
 function resultat() {
   if (!dernier) return aller('');
-  const { det, s, duree } = dernier, rates = det.filter(x => !x.ok);
-  page(h('header', { class: 'hero bilan' }, h('p', { class: 'score' }, `${s}/40`), h('div', {}, h('h1', {}, s >= SEUIL ? 'Examen blanc réussi' : 'Pas encore réussi'),
-    h('p', {}, s >= SEUIL ? `Il fallait 32 bonnes réponses. Temps utilisé : ${mmss(duree)}.` : `Il manque ${SEUIL - s} bonne${SEUIL - s > 1 ? 's' : ''} réponse${SEUIL - s > 1 ? 's' : ''} pour atteindre 32. Temps utilisé : ${mmss(duree)}.`))),
+  const { det, s, duree } = dernier, rates = det.filter(x => !x.ok), fete = FETE.on(), anim = fete && !dernier.vu;
+  dernier.vu = true;
+  const score = h('p', { class: 'score', 'aria-hidden': anim ? 'true' : null }, `${anim ? 0 : s}/40`);
+  const titre = h('div', { class: anim ? 'attente' : '' }, h('h1', {}, anim && h('span', { class: 'sr' }, `${s}/40. `), s >= SEUIL ? 'Examen blanc réussi' : 'Pas encore réussi'),
+    h('p', {}, s >= SEUIL ? `Il fallait 32 bonnes réponses. Temps utilisé : ${mmss(duree)}.` : `Il manque ${SEUIL - s} bonne${SEUIL - s > 1 ? 's' : ''} réponse${SEUIL - s > 1 ? 's' : ''} pour atteindre 32. Temps utilisé : ${mmss(duree)}.`));
+  const hero = h('header', { class: 'hero bilan' + (fete && !anim && s >= SEUIL ? ' reussi' : '') }, score, titre);
+  // Ambiance ludique : jauge jusqu'au seuil de 32, puis points bonus au-delà
+  const plein = h('i', { class: 'plein' }), bonus = h('i', { class: 'bonus' }), etiq = h('span', { class: 'etiq' });
+  const jauge = fete && h('div', { class: 'jauge', 'aria-hidden': 'true' }, h('div', { class: 'rail' }, plein, bonus, h('b', { class: 'seuil' })), h('div', { class: 'legende' }, h('span', {}, 'Réussite : 32'), etiq));
+  const afficher = i => {
+    score.textContent = `${i}/40`; plein.style.width = `${100 * Math.min(i, SEUIL) / 40}%`; bonus.style.width = `${100 * Math.max(0, i - SEUIL) / 40}%`;
+    etiq.textContent = i === 40 ? 'Sans faute !' : i > SEUIL ? `+${i - SEUIL} en bonus` : '';
+    jauge.classList.toggle('ok', i >= SEUIL);
+  };
+  if (fete) afficher(anim ? 0 : s);
+  if (anim) {
+    let passe = false;
+    const finir = FETE.compter(score, s, SEUIL, (i, saut) => {
+      afficher(i);
+      if (i >= SEUIL && !passe) { passe = true; hero.classList.add('reussi'); FETE.jouer('reussi'); FETE.pop(score); FETE.eclat(score, 36); }
+      else if (!saut && i > SEUIL) { FETE.jouer('bonus', i - SEUIL - 1); FETE.pop(etiq); FETE.eclat(etiq, 8); }
+      else if (!saut) FETE.jouer('tic', i);
+    }, () => { titre.classList.remove('attente'); if (s >= SEUIL) FETE.pluie(); else FETE.jouer('fin'); });
+    hero.addEventListener('click', finir);
+  }
+  page(hero, jauge,
     h('div', { class: 'carte' }, h('table', {}, h('tbody', {}, THEMES.map((t, i) => { const l = det.filter(x => x.q.th === i); return h('tr', {}, h('td', {}, t[0]), h('td', {}, `${l.filter(x => x.ok).length}/${l.length}`)); })))),
     rates.length > 0 && btn('S’entraîner sur ces erreurs', () => demarrer(melange(rates.map(x => x.q))), 'main'),
     btn('Accueil', () => aller('')),
@@ -243,6 +291,7 @@ function infos() {
       h('li', {}, a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (2026)'),
       h('li', {}, a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'Manuel du candidat'), ' (septembre 2026)')),
     h('p', { class: 'small soft' }, `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`),
+    h('h2', {}, 'Préférences'), ambiance(),
     h('h2', {}, 'Vos données'),
     h('p', {}, 'Vos progrès restent sur cet appareil.'),
     h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Effacer définitivement tous vos progrès et vos résultats sur cet appareil ?')) { S.prog = {}; S.exams = []; S.exam = null; dernier = null; sauver(); aller(''); } } }, 'Effacer mes progrès'));

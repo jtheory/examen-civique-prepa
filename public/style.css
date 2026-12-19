@@ -1,6 +1,6 @@
 :root{color-scheme:light dark;--marine:#17264f;--ciel:#8fabff;--creme:#faf6ec;--rouge:#d8343f;
---bg:#faf6ec;--card:#fff;--ink:#17264f;--soft:#56608a;--line:#e0dbcc;--accent:#2447a8;--plein:#17264f;--on:#fff;--tint:#e6ecfc;--ok:#1b6b45;--okbg:#e0f1e7;--ko:#a3262b;--kobg:#fbe4e1;--mid:#b06a00;--midtxt:#7a4b00;--midbg:#fcefd2}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1936;--card:#1a2850;--ink:#f4f0e5;--soft:#aab5da;--line:#314276;--accent:#a9bfff;--plein:#8fabff;--on:#101b3c;--tint:#2a3c74;--ok:#8adcaf;--okbg:#173f35;--ko:#ffaaa3;--kobg:#4b2437;--mid:#f0bb5c;--midtxt:#f5cf8a;--midbg:#3d3528}}
+--bg:#faf6ec;--card:#fff;--ink:#17264f;--soft:#56608a;--line:#e0dbcc;--accent:#2447a8;--plein:#17264f;--on:#fff;--tint:#e6ecfc;--ok:#1b6b45;--okbg:#e0f1e7;--ko:#a3262b;--kobg:#fbe4e1;--mid:#b06a00;--midtxt:#7a4b00;--midbg:#fcefd2;--or:#e9a400}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1936;--card:#1a2850;--ink:#f4f0e5;--soft:#aab5da;--line:#314276;--accent:#a9bfff;--plein:#8fabff;--on:#101b3c;--tint:#2a3c74;--ok:#8adcaf;--okbg:#173f35;--ko:#ffaaa3;--kobg:#4b2437;--mid:#f0bb5c;--midtxt:#f5cf8a;--midbg:#3d3528;--or:#f0bb5c}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:38rem;margin:0 auto;outline:none;padding:calc(1rem + env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
@@ -59,3 +59,13 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:.55rem 0;bo
 .err{border-top:1px solid var(--line);padding:.9rem 0}.err p{margin:.2rem 0}.err .ok{color:var(--ok);font-weight:700}.err .ko{color:var(--ko)}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}details.carte{padding:.4rem 1rem}
 .qr{text-align:center}.qr img{border-radius:12px;width:200px;height:200px;max-width:100%}
+/* Ambiance ludique */
+.confettis{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}.confettis i{position:absolute;display:block;box-shadow:0 0 0 1px rgba(23,38,79,.18)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bilan>div{transition:opacity .6s}.bilan .attente{opacity:0}
+.hero.reussi{animation:lueur 1.4s ease-out}@keyframes lueur{from{box-shadow:0 0 0 0 var(--or)}to{box-shadow:0 0 0 18px transparent}}
+.jauge{margin:-.2rem 0 1rem}.rail{position:relative;display:flex;height:14px;border-radius:7px;background:var(--line)}
+.rail i{display:block;transition:width .15s}.plein{background:var(--ciel);border-radius:7px 0 0 7px}.jauge.ok .plein{background:var(--ok)}.bonus{background:var(--or);border-radius:0 7px 7px 0}
+.seuil{position:absolute;left:80%;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+.legende{display:flex;justify-content:space-between;font-size:.9rem;color:var(--soft);margin-top:.4rem}.etiq{font-weight:800;color:var(--midtxt)}
+.serie{font-weight:700;color:var(--ok);display:inline-block}.bravo{font-size:1.3rem;font-weight:800;color:var(--ok)}

@@ -1,0 +1,103 @@
+'use strict';
+// Ambiance « Ludique » : petites animations et sons synthétisés (aucun fichier audio, fonctionne hors connexion).
+// En ambiance « Sobre », chaque fonction ici ne fait rien.
+const FETE = (() => {
+  let reglage = () => ({ on: false, son: false });
+  const on = () => reglage().on;
+  const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── Sons ──────────────────────────────────────────────
+  let ctx = null, sortie = null;
+  function audio() {
+    const r = reglage();
+    if (!r.on || !r.son) return null;
+    if (!ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { } // iPhone : respecte le mode silencieux
+      ctx = new C();
+      sortie = ctx.createDynamicsCompressor();
+      sortie.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => { });
+    return ctx;
+  }
+  addEventListener('pointerdown', audio, { capture: true, passive: true }); // le navigateur exige un geste pour lancer le son
+  function note(f, t0 = 0, dur = .3, { type = 'sine', vol = .16, vers } = {}) {
+    const a = ctx, t = a.currentTime + .01 + t0, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (vers) o.frequency.exponentialRampToValueAtTime(vers, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(sortie); o.start(t); o.stop(t + dur + .05);
+  }
+  const cloche = (f, t0, dur = .5, vol = .14) => { note(f, t0, dur, { vol }); note(f * 2, t0, dur * .6, { vol: vol * .25, type: 'triangle' }); };
+  const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+  const SONS = {
+    juste: () => { cloche(784, 0, .35); cloche(1175, .09, .6); },
+    savais: () => [784, 988, 1175, 1568].forEach((f, i) => cloche(f, i * .06, .5, .11)),
+    serie: () => [1047, 1319, 1568, 2093].forEach((f, i) => cloche(f, i * .07, .5, .1)),
+    faux: () => note(196, 0, .3, { type: 'triangle', vol: .13, vers: 165 }), // discret, pas de « buzzer »
+    tic: i => note(330 * 2 ** (i / 24), 0, .07, { type: 'triangle', vol: .09 }),
+    bonus: i => cloche(1047 * 2 ** (GAMME[Math.min(i, GAMME.length - 1)] / 12), 0, .45, .12),
+    reussi: () => { [523, 659, 784].forEach((f, i) => cloche(f, i * .1, .35)); [523, 659, 784, 1047].forEach(f => cloche(f, .32, 1.4, .08)); },
+    fin: () => { cloche(523, 0, .5, .1); cloche(659, .14, .7, .1); },
+  };
+  const jouer = (nom, ...a) => { if (audio()) SONS[nom](...a); };
+
+  // ── Animations ────────────────────────────────────────
+  const COUL = ['#2447a8', '#8fabff', '#ffffff', '#d8343f', '#f0bb5c'];
+  let calque = null;
+  function couche() {
+    if (!calque?.isConnected) { calque = document.createElement('div'); calque.className = 'confettis'; calque.setAttribute('aria-hidden', 'true'); document.body.append(calque); }
+    return calque;
+  }
+  function particule(x, y) {
+    const p = document.createElement('i'), t = 6 + Math.random() * 6;
+    p.style.cssText = `left:${x}px;top:${y}px;width:${t}px;height:${t * (Math.random() < .5 ? 1 : .45)}px;background:${COUL[Math.floor(Math.random() * COUL.length)]};border-radius:${Math.random() < .3 ? '50%' : '2px'}`;
+    couche().append(p);
+    return p;
+  }
+  const animer = (p, images, opts) => { p.animate(images, { fill: 'both', ...opts }).finished.then(() => p.remove(), () => p.remove()); };
+  function eclat(el, n = 16) { // gerbe qui part de l'élément et retombe
+    if (!on() || calme() || !el) return;
+    const r = el.getBoundingClientRect();
+    for (let k = 0; k < n; k++) {
+      const p = particule(r.left + r.width * (.2 + Math.random() * .6), r.top + r.height / 2);
+      const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 260 + Math.random() * 280, D = .9 + Math.random() * .4, tour = (Math.random() - .5) * 900;
+      const images = [];
+      for (let s = 0; s <= 8; s++) {
+        const t = s / 8 * D;
+        images.push({ transform: `translate(${Math.cos(a) * v * t}px,${Math.sin(a) * v * t + 700 * t * t}px) rotate(${tour * t}deg)`, opacity: s < 6 ? 1 : 1 - (s - 5) / 3 });
+      }
+      animer(p, images, { duration: D * 1000, easing: 'linear' });
+    }
+  }
+  function pluie(n = 70) { // confettis qui tombent sur tout l'écran
+    if (!on() || calme()) return;
+    for (let k = 0; k < n; k++) {
+      const p = particule(Math.random() * innerWidth, -20), d = (Math.random() - .5) * 160, tour = (Math.random() - .5) * 1440;
+      animer(p, [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${d}px,${innerHeight * .55}px) rotate(${tour / 2}deg)`, offset: .5 }, { transform: `translate(${-d / 2}px,${innerHeight + 40}px) rotate(${tour}deg)` }],
+        { duration: 2200 + Math.random() * 1600, delay: Math.random() * 1200, easing: 'ease-in' });
+    }
+  }
+  const pop = el => { if (on() && !calme() && el) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
+  const secouer = el => { if (on() && !calme() && el) el.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }); };
+
+  // Compte de 1 à n : rapide puis de plus en plus lent, pause au seuil, puis lent pour les points au-delà.
+  // pas(i, saut) affiche l'étape i ; renvoie une fonction qui saute directement à la fin.
+  function compter(el, n, seuil, pas, fin) {
+    let i = 0, t = null, fini = false;
+    const terminer = () => { fini = true; t = setTimeout(fin, 350); };
+    const finir = () => { if (fini) return; clearTimeout(t); i = n; pas(n, true); terminer(); };
+    const suivant = () => {
+      if (fini || !el.isConnected) return;
+      pas(++i, false);
+      if (i >= n) return terminer();
+      t = setTimeout(suivant, i === seuil ? 1000 : i > seuil ? 300 : 22 + 80 * (i / Math.min(n, seuil)) ** 4);
+    };
+    if (calme() || !n) finir(); else t = setTimeout(suivant, 450);
+    return finir;
+  }
+
+  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, pop, secouer, compter };
+})();

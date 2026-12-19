@@ -1,0 +1,237 @@
+'use strict';
+// ── Données ─────────────────────────────────────────────
+const THEMES = [
+  ['Principes et valeurs de la République', { devise: 3, laicite: 2, sit1: 6 }],
+  ['Système institutionnel et politique', { democratie: 3, orga: 2, europe: 1 }],
+  ['Droits et devoirs', { droits: 2, devoirs: 3, sit2: 6 }],
+  ['Histoire, géographie et culture', { histoire: 3, geo: 3, patrimoine: 2 }],
+  ['Vivre dans la société française', { installer: 1, soins: 1, travailler: 1, parental: 1 }],
+];
+const DUREE = 45 * 60 * 1000, SEUIL = 32;
+const themeDe = n => THEMES.findIndex(t => n in t[1]);
+const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) =>
+  ({ id: hash(t), n, t, a, w, p, e, m, th: themeDe(n), sit: n.startsWith('sit') }));
+const parId = Object.fromEntries(QS.map(q => [q.id, q]));
+
+// ── Sauvegarde locale ───────────────────────────────────
+const CLE = 'examen-civique-1';
+const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true } };
+try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; } } catch { }
+if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch { } };
+// su = dit avant de voir les choix ; choix = juste grâce aux choix ; faux = à revoir
+function noter(q, juste, su) {
+  const avant = S.prog[q.id]?.s;
+  S.prog[q.id] = { s: !juste ? 'faux' : su === true ? 'su' : su === null && avant === 'su' ? 'su' : 'choix', d: Date.now() };
+}
+
+// ── Outils ──────────────────────────────────────────────
+const app = document.getElementById('app');
+function h(tag, at, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && typeof v === 'boolean') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  return e;
+}
+const melange = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const choixDe = q => melange([q.a, ...q.w]);
+const btn = (txt, f, cls = '') => h('button', { class: 'btn ' + cls, type: 'button', onclick: f }, txt);
+const aller = r => { if (location.hash === '#/' + r) rendre(); else location.hash = '#/' + r; };
+const retour = () => h('button', { class: 'link', type: 'button', onclick: () => aller('') }, '← Accueil');
+const page = (...k) => { app.replaceChildren(...k.flat().filter(Boolean)); scrollTo(0, 0); app.focus({ preventScroll: true }); };
+const ref = q => q.p ? `Livret du citoyen, p. ${q.p}` : 'Hors livret';
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+// ── Accueil ─────────────────────────────────────────────
+let installer = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if (!location.hash.slice(2)) rendre(); });
+const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+function bilan() {
+  const c = { su: 0, choix: 0, faux: 0 };
+  for (const q of QS) { const p = S.prog[q.id]; if (p) c[p.s]++; }
+  const item = (k, txt, n) => h('span', {}, k && h('i', { class: 's-' + k }), txt + ' ', h('b', {}, String(n)));
+  return h('section', {}, h('h2', {}, 'Vos progrès'),
+    h('div', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'choix', 'faux'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / QS.length}%` }))),
+    h('div', { class: 'key' }, item('su', 'Sues sans aide', c.su), item('choix', 'Justes grâce aux choix', c.choix), item('faux', 'Fausses', c.faux), item('', 'Pas encore vues', QS.length - c.su - c.choix - c.faux)));
+}
+function accueil() {
+  const debut = !Object.keys(S.prog).length && !S.exams.length;
+  page(
+    h('h1', {}, 'Examen Civique'),
+    h('p', {}, 'Entraînez-vous à l’examen civique de la naturalisation française, sur votre téléphone, même hors connexion.'),
+    h('p', { class: 'soft small' }, 'Outil d’étude personnel et gratuit. Ce n’est pas un service officiel.'),
+    S.exam && btn(`Reprendre l’examen blanc (${mmss(S.exam.fin - Date.now())})`, () => aller('examen/passer'), 'main'),
+    h('button', { class: 'mode', type: 'button', onclick: () => aller('entrainement') }, h('strong', {}, 'Entraînement'), 'Répondez à voix haute, puis vérifiez avec les choix.'),
+    h('button', { class: 'mode', type: 'button', onclick: () => aller('examen') }, h('strong', {}, 'Examen blanc'), '40 questions en 45 minutes, comme le jour J.'),
+    !debut && bilan(),
+    S.exams.length > 0 && h('section', {}, h('h2', {}, 'Derniers examens blancs'), h('table', {}, h('tbody', {}, S.exams.slice(0, 5).map(x =>
+      h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, `${x.s}/40 ${x.s >= SEUIL ? '· réussi' : '· échoué'}`)))))),
+    !installee() && h('details', { open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
+      installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }, 'main'),
+      h('ul', {}, h('li', {}, h('b', {}, 'iPhone (Safari) : '), 'touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android (Chrome) : '), 'ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
+      h('p', { class: 'small soft' }, 'Sur iPhone, installez-la avant de commencer : vos progrès dans Safari ne sont pas repris par l’application installée.')),
+    h('button', { class: 'link', type: 'button', onclick: () => aller('infos') }, 'À propos, sources et confidentialité'));
+}
+
+// ── Entraînement ────────────────────────────────────────
+let ses = null;
+function reglages() {
+  const o = S.opt, maj = () => { sauver(); compte(); };
+  const bas = h('div', {});
+  const radio = (nom, vals) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: nom, value: v, checked: o[nom] === v, onchange: () => { o[nom] = v; maj(); } }), t)));
+  const coche = (txt, val, f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: val, onchange: e => { f(e.target.checked); maj(); } }), h('span', {}, txt));
+  function compte() {
+    const n = selection().length;
+    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => { ses = { file: prioriser(selection()).slice(0, +o.nb), fait: 0, r: { su: 0, choix: 0, faux: 0 }, rates: [] }; aller('entrainement/session'); }, 'main')
+      : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
+  }
+  page(retour(), h('h1', {}, 'Entraînement'),
+    h('fieldset', {}, h('legend', {}, 'Méthode'), coche('Répondre à voix haute avant de voir les choix', o.voix, v => o.voix = v),
+      h('p', { class: 'small soft' }, 'Conseillé : vous verrez quelles réponses vous savez vraiment, et lesquelles vous trouvez par élimination.')),
+    h('fieldset', {}, h('legend', {}, 'Questions'), radio('quoi', [['tout', 'Toutes'], ['revoir', 'À revoir']]),
+      h('p', { class: 'small soft' }, '« À revoir » : réponses fausses, ou justes seulement grâce aux choix.')),
+    h('fieldset', {}, h('legend', {}, 'Thèmes'), THEMES.map((t, i) => coche(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
+      coche('Inclure les mises en situation', o.sit, v => o.sit = v)),
+    h('fieldset', {}, h('legend', {}, 'Nombre de questions'), radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']])),
+    bas);
+  compte();
+}
+const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || ['faux', 'choix'].includes(S.prog[q.id]?.s)));
+function prioriser(qs) { // fausses, puis nouvelles, puis justes grâce aux choix, puis sues (les plus anciennes d'abord)
+  const rang = { faux: 0, choix: 2, su: 3 };
+  return melange(qs).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return (p ? rang[p.s] : 1) - (r ? rang[r.s] : 1) || (p && r ? p.d - r.d : 0); });
+}
+function session() {
+  if (!ses) return aller('entrainement');
+  if (!ses.file.length) return finSession();
+  const q = ses.file[0], opts = choixDe(q);
+  const zone = h('div', { 'aria-live': 'polite' });
+  const entete = h('div', { class: 'top' }, h('button', { class: 'link', type: 'button', onclick: () => { ses.fait ? finSession() : aller(''); } }, 'Terminer'), h('span', { class: 'soft small' }, `Encore ${ses.file.length}`));
+  const suite = (juste, su) => {
+    noter(q, juste, su); sauver();
+    if (!ses.r2?.has(q.id)) { (ses.r2 ||= new Set()).add(q.id); ses.fait++; ses.r[S.prog[q.id].s]++; }
+    ses.file.shift();
+    if (!juste) ses.file.splice(Math.min(5, ses.file.length), 0, q); // revient un peu plus tard
+    session();
+  };
+  const montrer = () => {
+    const bs = opts.map(o => h('button', { class: 'opt', type: 'button', onclick: () => repondre(o) }, h('span', {}, o)));
+    const suites = h('div', {});
+    zone.replaceChildren(h('div', { class: 'opts' }, bs), suites);
+    function repondre(o) {
+      const juste = o === q.a;
+      bs.forEach((b, i) => { b.disabled = true; if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
+      const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
+      if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
+      else if (S.opt.voix) suites.replaceChildren(fb, h('p', {}, h('b', {}, 'Aviez-vous dit cette réponse avant de voir les choix ?')), btn('Oui, je la savais', () => suite(true, true), 'main'), btn('Non, les choix m’ont aidé', () => suite(true, false)));
+      else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
+      suites.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  };
+  page(entete, h('p', { class: 'tag' }, THEMES[q.th][0] + (q.sit ? ' · Mise en situation' : '')), h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), zone);
+  if (S.opt.voix) zone.append(h('div', { class: 'say' }, h('p', {}, h('b', {}, 'Dites votre réponse à voix haute.')), h('p', { class: 'small' }, q.sit ? 'Que dit la règle, et pourquoi ?' : q.m ? 'Plusieurs réponses sont possibles : donnez au moins un exemple.' : 'Soyez précis, comme si vous répondiez à un examinateur.')), btn('Voir les choix', montrer, 'main'));
+  else montrer();
+}
+function finSession() {
+  const { r, fait } = ses;
+  ses = null;
+  const ligne = (t, n) => h('tr', {}, h('td', {}, t), h('td', {}, String(n)));
+  page(h('h1', {}, 'Séance terminée'), h('p', {}, fait > 1 ? `${fait} questions travaillées, résultat au premier essai :` : 'Une question travaillée :'),
+    h('table', {}, h('tbody', {}, ligne(S.opt.voix ? 'Sues sans aide' : 'Déjà sues', r.su), ligne('Justes grâce aux choix', r.choix), ligne('Fausses', r.faux))),
+    btn('Nouvelle séance', () => aller('entrainement'), 'main'), btn('Accueil', () => aller('')));
+}
+
+// ── Examen blanc ────────────────────────────────────────
+let tic = null;
+function introExamen() {
+  if (S.exam) return aller('examen/passer');
+  page(retour(), h('h1', {}, 'Examen blanc'),
+    h('p', {}, 'Même format et mêmes règles que l’examen réel, d’après le manuel officiel du candidat :'),
+    h('ul', {}, h('li', {}, '40 questions, dont 12 mises en situation.'), h('li', {}, '45 minutes au maximum.'), h('li', {}, '32 bonnes réponses pour réussir.'), h('li', {}, 'Une réponse validée est définitive.'), h('li', {}, 'Une question passée revient à la fin.')),
+    h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'si vous touchez « Valider » sans avoir choisi de réponse, la question est perdue. C’est aussi le cas le jour de l’examen.'),
+    h('p', { class: 'small soft' }, 'Les corrections s’affichent à la fin. Le temps continue si vous quittez l’application. Les mauvaises réponses sont volontairement plus proches de la bonne que dans un questionnaire classique.'),
+    btn('Commencer', () => {
+      const qs = [];
+      for (const [, plan] of THEMES) for (const [n, k] of Object.entries(plan)) qs.push(...melange(QS.filter(q => q.n === n)).slice(0, k));
+      S.exam = { debut: Date.now(), fin: Date.now() + DUREE, qs: melange(qs).map(q => ({ id: q.id, o: choixDe(q), r: null, v: false })), file: [...Array(40).keys()], sel: null };
+      sauver(); aller('examen/passer');
+    }, 'main'));
+}
+function examen() {
+  const X = S.exam;
+  if (!X) return aller('examen');
+  if (Date.now() >= X.fin || !X.file.length) return finExamen();
+  const i = X.file[0], it = X.qs[i], q = parId[it.id];
+  const faits = X.qs.filter(x => x.v).length;
+  const temps = h('span', { class: 'time', role: 'timer' });
+  const maj = () => { const ms = X.fin - Date.now(); if (ms <= 0) return finExamen(); temps.textContent = mmss(ms); temps.classList.toggle('low', ms < 5 * 60000); };
+  const avancer = () => { X.sel = null; sauver(); examen(); };
+  page(h('div', { class: 'bar' }, temps, h('span', { class: 'small' }, `Questions validées ${faits}/40`)),
+    h('div', { class: 'dots', 'aria-hidden': 'true' }, X.qs.map((x, k) => h('i', { class: (x.v ? 'd' : x.p ? 'p' : '') + (k === i ? ' c' : '') }))),
+    h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), h('p', { class: 'tag' }, 'Sélectionnez la bonne réponse'),
+    h('div', { class: 'opts', role: 'radiogroup', 'aria-label': 'Réponses' }, it.o.map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'r', checked: X.sel === o, onchange: () => { X.sel = o; sauver(); } }), h('span', {}, o)))),
+    btn('Valider', () => { it.r = X.sel; it.v = true; X.file.shift(); avancer(); }, 'main'),
+    X.file.length > 1 && btn('Passer la question', () => { it.p = true; X.file.push(X.file.shift()); avancer(); }),
+    h('button', { class: 'link', type: 'button', onclick: () => { if (confirm('Abandonner cet examen blanc ? Il ne sera pas enregistré.')) { S.exam = null; sauver(); aller(''); } } }, 'Abandonner l’examen'));
+  clearInterval(tic); tic = setInterval(maj, 500); maj();
+}
+let dernier = null;
+function finExamen() {
+  clearInterval(tic);
+  const X = S.exam;
+  const det = X.qs.map(x => ({ q: parId[x.id], r: x.r, v: x.v, ok: x.v && x.r === parId[x.id].a }));
+  det.forEach(x => { if (x.v) noter(x.q, x.ok, null); });
+  dernier = { det, s: det.filter(x => x.ok).length, duree: Math.min(Date.now(), X.fin) - X.debut };
+  S.exams = [{ d: Date.now(), s: dernier.s }, ...S.exams].slice(0, 30);
+  S.exam = null; sauver();
+  history.replaceState(null, '', '#/examen/resultat'); resultat();
+}
+function resultat() {
+  if (!dernier) return aller('');
+  const { det, s, duree } = dernier, rates = det.filter(x => !x.ok);
+  page(h('h1', {}, s >= SEUIL ? 'Examen blanc réussi' : 'Examen blanc échoué'), h('p', { class: 'score' }, `${s}/40`),
+    h('p', {}, s >= SEUIL ? `Il fallait 32 bonnes réponses. Temps utilisé : ${mmss(duree)}.` : `Il manque ${SEUIL - s} bonne${SEUIL - s > 1 ? 's' : ''} réponse${SEUIL - s > 1 ? 's' : ''} pour atteindre 32. Temps utilisé : ${mmss(duree)}.`),
+    h('table', {}, h('tbody', {}, THEMES.map((t, i) => { const l = det.filter(x => x.q.th === i); return h('tr', {}, h('td', {}, t[0]), h('td', {}, `${l.filter(x => x.ok).length}/${l.length}`)); }))),
+    rates.length > 0 && btn('S’entraîner sur ces erreurs', () => { ses = { file: melange(rates.map(x => x.q)), fait: 0, r: { su: 0, choix: 0, faux: 0 } }; aller('entrainement/session'); }, 'main'),
+    btn('Accueil', () => aller('')),
+    rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse'), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
+}
+
+// ── À propos ────────────────────────────────────────────
+function infos() {
+  const a = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
+  const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
+  page(retour(), h('h1', {}, 'À propos'),
+    h('p', {}, 'Examen Civique est un outil d’étude personnel, gratuit et non officiel. Il n’est lié ni au ministère de l’Intérieur ni à France Éducation international, et il ne délivre aucune attestation.'),
+    h('p', {}, 'Il prépare à l’examen civique pour la ', h('b', {}, 'naturalisation ou la réintégration'), ' dans la nationalité française. Les examens pour la carte de séjour pluriannuelle et la carte de résident utilisent d’autres listes de questions.'),
+    h('h2', {}, 'Ce qui vient des sources officielles'),
+    h('ul', {}, h('li', {}, h('b', {}, `${window.CONNAISSANCES.length} questions de connaissance : `), 'les intitulés de la ', a(DG + 'questions-de-connaissance-pour-lexamen-civique-nationalite-francaise.html', 'liste du ministère de l’Intérieur'), ' (fichier du 12 décembre 2025, mis en ligne le 12 janvier 2026). La liste compte 259 lignes, dont une en double.'),
+      h('li', {}, h('b', {}, 'Réponses et numéros de page : '), 'fondés sur le ', a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (édition de mai 2026, publiée en juillet 2026). Les réponses absentes du livret portent la mention « Hors livret ».'),
+      h('li', {}, h('b', {}, 'Format de l’examen blanc : '), a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'manuel du candidat'), ' de France Éducation international (version B, septembre 2026).')),
+    h('p', { class: 'small soft' }, 'Versions vérifiées sur les sites officiels le 19 décembre 2026.'),
+    h('h2', {}, 'Ce qui n’est pas officiel'),
+    h('ul', {}, h('li', {}, 'Le ministère ne publie ni les choix de réponses ni un corrigé. Les choix, les bonnes réponses et les explications ont été rédigés pour cet outil, avec l’aide d’une IA (Claude).'),
+      h('li', {}, `Les vraies mises en situation ne sont pas publiées. Les ${window.SITUATIONS.length} proposées ici sont des exercices inspirés du livret.`),
+      h('li', {}, 'Des erreurs sont possibles. En cas de doute, le Livret du citoyen fait référence.')),
+    h('h2', {}, 'Comment vous entraîner'),
+    h('p', {}, 'En entraînement, dites votre réponse à voix haute avant d’afficher les choix. Indiquez ensuite si vous la saviez vraiment. Les questions fausses reviennent dans la séance, et vous pouvez reprendre plus tard celles trouvées grâce aux choix.'),
+    h('p', {}, 'Faites ensuite un examen blanc pour vous habituer au format et au temps.'),
+    h('h2', {}, 'Confidentialité'),
+    h('p', {}, 'Pas de compte, pas de publicité, pas de mesure d’audience. Vos progrès restent sur cet appareil.'),
+    btn('Effacer mes progrès', () => { if (confirm('Effacer définitivement tous vos progrès et vos résultats sur cet appareil ?')) { S.prog = {}; S.exams = []; S.exam = null; dernier = null; sauver(); aller(''); } }));
+}
+
+// ── Navigation ──────────────────────────────────────────
+const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'infos': infos };
+function rendre() { clearInterval(tic); (ROUTES[location.hash.slice(2)] || accueil)(); }
+addEventListener('hashchange', rendre);
+rendre();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+navigator.storage?.persist?.().catch(() => { });

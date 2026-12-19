@@ -1,0 +1,9 @@
+# Documents officiels et notes personnelles : gardés en local, liens dans le README
+/sources/
+
+.DS_Store
+.netlify/
+node_modules/
+.env*
+.claude/settings.local.json
+.claude/worktrees/

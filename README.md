@@ -1,0 +1,50 @@
+# Examen Civique
+
+Application web (PWA) d'entraînement à l'examen civique de la **naturalisation française**. Gratuite, en français, utilisable hors connexion.
+
+**Outil d'étude personnel et non officiel**, sans lien avec le ministère de l'Intérieur ni France Éducation international.
+
+- **Entraînement** : on répond à voix haute, puis on affiche les choix. L'application distingue les réponses vraiment sues de celles trouvées grâce aux choix.
+- **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
+
+## Sources
+
+| Contenu | Source |
+|---|---|
+| Intitulés des questions de connaissance | [Liste du ministère de l'Intérieur](https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/questions-de-connaissance-pour-lexamen-civique-nationalite-francaise.html), 12 décembre 2025 |
+| Réponses et numéros de page | [Livret du citoyen](https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/livret-du-citoyen.html), édition 2026 |
+| Format de l'examen | [Manuel du candidat](https://www.france-education-international.fr/document/manuelcandidatexamencivique), version B, septembre 2026 |
+
+Versions vérifiées le 19 décembre 2026.
+
+Le ministère ne publie ni les choix de réponses, ni de corrigé, ni les mises en situation. Ceux de l'application ont été rédigés avec l'aide d'une IA (Claude) et peuvent contenir des erreurs.
+
+## Développement
+
+HTML, CSS et JavaScript, sans dépendance ni compilation.
+
+```
+public/               le site, publié tel quel
+  questions.js        questions de connaissance
+  scenarios.js        mises en situation
+  app.js              l'application
+  sw.js               fonctionnement hors connexion
+scripts/              vérification des questions
+sources/              documents de travail (non versionnés)
+```
+
+Lancer en local, puis ouvrir http://localhost:8123 :
+
+```bash
+python3 -m http.server 8123 --directory public
+```
+
+Vérifier les questions après une modification :
+
+```bash
+node scripts/verifier-questions.js
+```
+
+Netlify publie le dossier `public` (voir `netlify.toml`). Si un fichier est ajouté ou renommé dans `public`, mettre à jour la liste de `sw.js`.
+
+Attention : l'identifiant d'une question dépend de son intitulé. Modifier un intitulé efface les progrès enregistrés pour cette question.

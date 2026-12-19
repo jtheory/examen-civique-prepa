@@ -17,14 +17,17 @@ const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 // ── Sauvegarde locale ───────────────────────────────────
 const CLE = 'examen-civique-1';
 const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true } };
-try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; } } catch { }
+try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; S.v = v.v; } else S.v = 2; } catch { }
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch { } };
-// su = dit avant de voir les choix ; choix = juste grâce aux choix ; faux = à revoir
-function noter(q, juste, su) {
+// su = « Je la savais » ; juste = bonne réponse, sans avis ; choix = juste mais marquée « À revoir » ; faux = erreur
+const aRevoir = q => ['faux', 'choix'].includes(S.prog[q.id]?.s);
+function noter(q, juste, su) { // su : true, false ou null (pas d'avis)
   const avant = S.prog[q.id]?.s;
-  S.prog[q.id] = { s: !juste ? 'faux' : su === true ? 'su' : su === null && avant === 'su' ? 'su' : 'choix', d: Date.now() };
+  S.prog[q.id] = { s: !juste ? 'faux' : su === true ? 'su' : su === false ? 'choix' : ['su', 'choix'].includes(avant) ? avant : 'juste', d: Date.now() };
 }
+// Anciennes versions : les bonnes réponses d'examen blanc étaient classées « À revoir » par erreur
+if (!S.v) { for (const p of Object.values(S.prog)) if (p.s === 'choix' && S.exams.some(x => Math.abs(x.d - p.d) < 1000)) p.s = 'juste'; S.v = 2; sauver(); }
 
 // ── Outils ──────────────────────────────────────────────
 const app = document.getElementById('app');
@@ -54,12 +57,12 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 function bilan() {
-  const c = { su: 0, choix: 0, faux: 0 };
-  for (const q of QS) { const p = S.prog[q.id]; if (p) c[p.s]++; }
+  const c = { su: 0, juste: 0, revoir: 0 };
+  for (const q of QS) { const p = S.prog[q.id]; if (p) c[aRevoir(q) ? 'revoir' : p.s]++; }
   const item = (k, txt, n) => h('span', {}, k && h('i', { class: 's-' + k }), txt + ' ', h('b', {}, String(n)));
   return h('section', {}, h('h2', {}, 'Vos progrès'),
-    h('div', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'choix', 'faux'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / QS.length}%` }))),
-    h('div', { class: 'key' }, item('su', 'Sues sans aide', c.su), item('choix', 'Justes grâce aux choix', c.choix), item('faux', 'Fausses', c.faux), item('', 'Pas encore vues', QS.length - c.su - c.choix - c.faux)));
+    h('div', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / QS.length}%` }))),
+    h('div', { class: 'key' }, item('su', 'Acquises', c.su), item('juste', 'Justes', c.juste), item('revoir', 'À revoir', c.revoir), item('', 'Pas encore vues', QS.length - c.su - c.juste - c.revoir)));
 }
 function accueil() {
   const debut = !Object.keys(S.prog).length && !S.exams.length;
@@ -89,24 +92,24 @@ function reglages() {
   const coche = (txt, val, f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: val, onchange: e => { f(e.target.checked); maj(); } }), h('span', {}, txt));
   function compte() {
     const n = selection().length;
-    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => { ses = { file: prioriser(selection()).slice(0, +o.nb), fait: 0, r: { su: 0, choix: 0, faux: 0 }, rates: [] }; aller('entrainement/session'); }, 'main')
+    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => { ses = { file: prioriser(selection()).slice(0, +o.nb), fait: 0, r: { su: 0, juste: 0, revoir: 0 }, rates: [] }; aller('entrainement/session'); }, 'main')
       : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
   }
   page(retour(), h('h1', {}, 'Entraînement'),
     h('fieldset', {}, h('legend', {}, 'Méthode'), coche('Répondre à voix haute avant de voir les choix', o.voix, v => o.voix = v),
-      h('p', { class: 'small soft' }, 'Conseillé : vous verrez quelles réponses vous savez vraiment, et lesquelles vous trouvez par élimination.')),
+      h('p', { class: 'small soft' }, 'Conseillé. Après chaque bonne réponse, indiquez si vous la saviez ou si elle est à revoir.')),
     h('fieldset', {}, h('legend', {}, 'Questions'), radio('quoi', [['tout', 'Toutes'], ['revoir', 'À revoir']]),
-      h('p', { class: 'small soft' }, '« À revoir » : réponses fausses, ou justes seulement grâce aux choix.')),
+      h('p', { class: 'small soft' }, '« À revoir » : vos erreurs et les questions que vous avez marquées.')),
     h('fieldset', {}, h('legend', {}, 'Thèmes'), THEMES.map((t, i) => coche(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
       coche('Inclure les mises en situation', o.sit, v => o.sit = v)),
     h('fieldset', {}, h('legend', {}, 'Nombre de questions'), radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']])),
     bas);
   compte();
 }
-const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || ['faux', 'choix'].includes(S.prog[q.id]?.s)));
-function prioriser(qs) { // fausses, puis nouvelles, puis justes grâce aux choix, puis sues (les plus anciennes d'abord)
-  const rang = { faux: 0, choix: 2, su: 3 };
-  return melange(qs).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return (p ? rang[p.s] : 1) - (r ? rang[r.s] : 1) || (p && r ? p.d - r.d : 0); });
+const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || aRevoir(q)));
+function prioriser(qs) { // erreurs, puis marquées « À revoir », nouvelles, justes, acquises (les plus anciennes d'abord)
+  const rang = { faux: 0, choix: 1, juste: 3, su: 4 };
+  return melange(qs).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return (p ? rang[p.s] : 2) - (r ? rang[r.s] : 2) || (p && r ? p.d - r.d : 0); });
 }
 function session() {
   if (!ses) return aller('entrainement');
@@ -116,7 +119,7 @@ function session() {
   const entete = h('div', { class: 'top' }, h('button', { class: 'link', type: 'button', onclick: () => { ses.fait ? finSession() : aller(''); } }, 'Terminer'), h('span', { class: 'soft small' }, `Encore ${ses.file.length}`));
   const suite = (juste, su) => {
     noter(q, juste, su); sauver();
-    if (!ses.r2?.has(q.id)) { (ses.r2 ||= new Set()).add(q.id); ses.fait++; ses.r[S.prog[q.id].s]++; }
+    if (!ses.r2?.has(q.id)) { (ses.r2 ||= new Set()).add(q.id); ses.fait++; ses.r[aRevoir(q) ? 'revoir' : S.prog[q.id].s]++; }
     ses.file.shift();
     if (!juste) ses.file.splice(Math.min(5, ses.file.length), 0, q); // revient un peu plus tard
     session();
@@ -130,7 +133,7 @@ function session() {
       bs.forEach((b, i) => { b.disabled = true; if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
-      else if (S.opt.voix) suites.replaceChildren(fb, h('p', {}, h('b', {}, 'Aviez-vous dit cette réponse avant de voir les choix ?')), btn('Oui, je la savais', () => suite(true, true), 'main'), btn('Non, les choix m’ont aidé', () => suite(true, false)));
+      else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => suite(true, true), 'main')));
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
       suites.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
@@ -144,7 +147,7 @@ function finSession() {
   ses = null;
   const ligne = (t, n) => h('tr', {}, h('td', {}, t), h('td', {}, String(n)));
   page(h('h1', {}, 'Séance terminée'), h('p', {}, fait > 1 ? `${fait} questions travaillées, résultat au premier essai :` : 'Une question travaillée :'),
-    h('table', {}, h('tbody', {}, ligne(S.opt.voix ? 'Sues sans aide' : 'Déjà sues', r.su), ligne('Justes grâce aux choix', r.choix), ligne('Fausses', r.faux))),
+    h('table', {}, h('tbody', {}, ligne('Acquises', r.su), r.juste > 0 && ligne('Justes', r.juste), ligne('À revoir', r.revoir))),
     btn('Nouvelle séance', () => aller('entrainement'), 'main'), btn('Accueil', () => aller('')));
 }
 
@@ -214,7 +217,7 @@ function resultat() {
   page(h('h1', {}, s >= SEUIL ? 'Examen blanc réussi' : 'Examen blanc échoué'), h('p', { class: 'score' }, `${s}/40`),
     h('p', {}, s >= SEUIL ? `Il fallait 32 bonnes réponses. Temps utilisé : ${mmss(duree)}.` : `Il manque ${SEUIL - s} bonne${SEUIL - s > 1 ? 's' : ''} réponse${SEUIL - s > 1 ? 's' : ''} pour atteindre 32. Temps utilisé : ${mmss(duree)}.`),
     h('table', {}, h('tbody', {}, THEMES.map((t, i) => { const l = det.filter(x => x.q.th === i); return h('tr', {}, h('td', {}, t[0]), h('td', {}, `${l.filter(x => x.ok).length}/${l.length}`)); }))),
-    rates.length > 0 && btn('S’entraîner sur ces erreurs', () => { ses = { file: melange(rates.map(x => x.q)), fait: 0, r: { su: 0, choix: 0, faux: 0 } }; aller('entrainement/session'); }, 'main'),
+    rates.length > 0 && btn('S’entraîner sur ces erreurs', () => { ses = { file: melange(rates.map(x => x.q)), fait: 0, r: { su: 0, juste: 0, revoir: 0 } }; aller('entrainement/session'); }, 'main'),
     btn('Accueil', () => aller('')),
     rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse'), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
 }

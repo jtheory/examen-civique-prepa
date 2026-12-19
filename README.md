@@ -4,7 +4,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 
 **Outil d'étude personnel et non officiel**, sans lien avec le ministère de l'Intérieur ni France Éducation international.
 
-- **Entraînement** : on répond à voix haute, puis on affiche les choix. L'application distingue les réponses vraiment sues de celles trouvées grâce aux choix.
+- **Entraînement** : on répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
 - **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
 
 ## Sources

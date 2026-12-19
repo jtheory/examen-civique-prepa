@@ -18,7 +18,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.opt:focus-within{out
 .link{background:none;border:0;padding:.6rem 0;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .stats{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:.6rem 0}
-.stats i{display:block}.s-su{background:var(--ok)}.s-choix{background:var(--mid)}.s-faux{background:var(--ko)}
+.stats i{display:block}.s-su{background:var(--ok)}.s-juste{background:var(--accent)}.s-revoir{background:var(--mid)}
 .key{display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.9rem;color:var(--soft)}
 .key b{color:var(--ink);font-variant-numeric:tabular-nums}.key i{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-right:.35rem}
 fieldset{border:0;padding:0;margin:1.2rem 0}legend{font-weight:600;padding:0;margin-bottom:.4rem}
@@ -49,3 +49,4 @@ details{border-top:1px solid var(--line);padding:.3rem 0}summary{min-height:44px
 .dots .ok{background:var(--ok)}.dots .ko{background:var(--ko)}.dots .n{background:var(--soft)}
 .opt.fixe{cursor:default}.fb.n{background:var(--line)}
 .qr{text-align:center;margin:.8rem 0}.qr img{border-radius:12px;width:200px;height:200px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}

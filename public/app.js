@@ -69,14 +69,14 @@ function accueil() {
     h('p', { class: 'soft small' }, 'Outil d’étude personnel et gratuit. Ce n’est pas un service officiel.'),
     S.exam && btn(`Reprendre l’examen blanc (${mmss(S.exam.fin - Date.now())})`, () => aller('examen/passer'), 'main'),
     h('button', { class: 'mode', type: 'button', onclick: () => aller('entrainement') }, h('strong', {}, 'Entraînement'), 'Répondez à voix haute, puis vérifiez avec les choix.'),
-    h('button', { class: 'mode', type: 'button', onclick: () => aller('examen') }, h('strong', {}, 'Examen blanc'), '40 questions en 45 minutes, comme le jour J.'),
+    h('button', { class: 'mode', type: 'button', onclick: () => aller('examen') }, h('strong', {}, 'Examen blanc'), '40 questions en 45 minutes, comme à l’examen officiel.'),
     !debut && bilan(),
     S.exams.length > 0 && h('section', {}, h('h2', {}, 'Derniers examens blancs'), h('table', {}, h('tbody', {}, S.exams.slice(0, 5).map(x =>
       h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, `${x.s}/40 ${x.s >= SEUIL ? '· réussi' : '· échoué'}`)))))),
     !installee() && h('details', { open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }, 'main'),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone (Safari) : '), 'touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android (Chrome) : '), 'ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
-      h('p', { class: 'small soft' }, 'Sur iPhone, installez-la avant de commencer : vos progrès dans Safari ne sont pas repris par l’application installée.')),
+      h('p', { class: 'small soft' }, 'Sur iPhone, installez-la avant de commencer : les progrès enregistrés dans Safari n’apparaissent pas dans l’application installée.')),
     h('button', { class: 'link', type: 'button', onclick: () => aller('infos') }, 'À propos, sources et confidentialité'));
 }
 
@@ -155,7 +155,7 @@ function introExamen() {
   page(retour(), h('h1', {}, 'Examen blanc'),
     h('p', {}, 'Même format et mêmes règles que l’examen réel, d’après le manuel officiel du candidat :'),
     h('ul', {}, h('li', {}, '40 questions, dont 12 mises en situation.'), h('li', {}, '45 minutes au maximum.'), h('li', {}, '32 bonnes réponses pour réussir.'), h('li', {}, 'Une réponse validée est définitive.'), h('li', {}, 'Une question passée revient à la fin.')),
-    h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'si vous touchez « Valider » sans avoir choisi de réponse, la question est perdue. C’est aussi le cas le jour de l’examen.'),
+    h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'si vous touchez « Valider » sans avoir choisi de réponse, la réponse est comptée comme fausse et vous ne pouvez plus la modifier. La règle est la même à l’examen officiel.'),
     h('p', { class: 'small soft' }, 'Les corrections s’affichent à la fin. Le temps continue si vous quittez l’application. Les mauvaises réponses sont volontairement plus proches de la bonne que dans un questionnaire classique.'),
     btn('Commencer', () => {
       const qs = [];

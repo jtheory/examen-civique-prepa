@@ -16,7 +16,7 @@ const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 
 // ── Sauvegarde locale ───────────────────────────────────
 const CLE = 'examen-civique-1';
-const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true } };
+const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true } };
 try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; } } catch { }
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch { } };
@@ -67,7 +67,7 @@ function accueil() {
     h('h1', {}, 'Examen Civique'),
     h('p', {}, 'Entraînez-vous à l’examen civique de la naturalisation française, sur votre téléphone, même hors connexion.'),
     h('p', { class: 'soft small' }, 'Outil d’étude personnel et gratuit. Ce n’est pas un service officiel.'),
-    S.exam && btn(`Reprendre l’examen blanc (${mmss(S.exam.fin - Date.now())})`, () => aller('examen/passer'), 'main'),
+    S.exam && btn(`Reprendre l’examen blanc (${mmss(S.exam.fin - (S.exam.pause || Date.now()))})`, () => aller('examen/passer'), 'main'),
     h('button', { class: 'mode', type: 'button', onclick: () => aller('entrainement') }, h('strong', {}, 'Entraînement'), 'Répondez à voix haute, puis vérifiez avec les choix.'),
     h('button', { class: 'mode', type: 'button', onclick: () => aller('examen') }, h('strong', {}, 'Examen blanc'), '40 questions en 45 minutes, comme à l’examen officiel.'),
     !debut && bilan(),
@@ -77,7 +77,7 @@ function accueil() {
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }, 'main'),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone (Safari) : '), 'touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android (Chrome) : '), 'ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
       h('p', { class: 'small soft' }, 'Sur iPhone, installez-la avant de commencer : les progrès enregistrés dans Safari n’apparaissent pas dans l’application installée.')),
-    h('button', { class: 'link', type: 'button', onclick: () => aller('infos') }, 'À propos, sources et confidentialité'));
+    h('button', { class: 'link', type: 'button', onclick: () => aller('infos') }, 'Partager, sources et infos'));
 }
 
 // ── Entraînement ────────────────────────────────────────
@@ -153,33 +153,48 @@ let tic = null;
 function introExamen() {
   if (S.exam) return aller('examen/passer');
   page(retour(), h('h1', {}, 'Examen blanc'),
-    h('p', {}, 'Même format et mêmes règles que l’examen réel, d’après le manuel officiel du candidat :'),
-    h('ul', {}, h('li', {}, '40 questions, dont 12 mises en situation.'), h('li', {}, '45 minutes au maximum.'), h('li', {}, '32 bonnes réponses pour réussir.'), h('li', {}, 'Une réponse validée est définitive.'), h('li', {}, 'Une question passée revient à la fin.')),
-    h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'si vous touchez « Valider » sans avoir choisi de réponse, la réponse est comptée comme fausse et vous ne pouvez plus la modifier. La règle est la même à l’examen officiel.'),
-    h('p', { class: 'small soft' }, 'Les corrections s’affichent à la fin. Le temps continue si vous quittez l’application. Les mauvaises réponses sont volontairement plus proches de la bonne que dans un questionnaire classique.'),
+    h('ul', {}, h('li', {}, '40 questions en 45 minutes'), h('li', {}, '32 bonnes réponses pour réussir'), h('li', {}, 'Une réponse validée est définitive'), h('li', {}, 'Une question passée revient à la fin')),
+    h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'valider sans choisir de réponse compte comme une erreur, ici et à l’examen officiel.'),
+    h('fieldset', {}, h('legend', {}, 'Corrections'), h('div', { class: 'seg' }, [[true, 'Après chaque question'], [false, 'À la fin']].map(([v, t]) =>
+      h('label', {}, h('input', { type: 'radio', name: 'corr', checked: S.opt.corr === v, onchange: () => { S.opt.corr = v; sauver(); } }), t))),
+      h('p', { class: 'small soft' }, 'Après chaque question : idéal pour apprendre, le temps s’arrête pendant la correction. À la fin : comme à l’examen officiel.')),
     btn('Commencer', () => {
       const qs = [];
       for (const [, plan] of THEMES) for (const [n, k] of Object.entries(plan)) qs.push(...melange(QS.filter(q => q.n === n)).slice(0, k));
-      S.exam = { debut: Date.now(), fin: Date.now() + DUREE, qs: melange(qs).map(q => ({ id: q.id, o: choixDe(q), r: null, v: false })), file: [...Array(40).keys()], sel: null };
+      S.exam = { debut: Date.now(), fin: Date.now() + DUREE, qs: melange(qs).map(q => ({ id: q.id, o: choixDe(q), r: null, v: false })), file: [...Array(40).keys()], sel: null, corr: S.opt.corr, montre: null, pause: null };
       sauver(); aller('examen/passer');
     }, 'main'));
+}
+const abandon = () => h('button', { class: 'link', type: 'button', onclick: () => { if (confirm('Abandonner cet examen blanc ? Il ne sera pas enregistré.')) { S.exam = null; sauver(); aller(''); } } }, 'Abandonner l’examen');
+const etat = (X, x) => !x.v ? (x.p ? 'p' : '') : !X.corr ? 'd' : x.r === null ? 'n' : x.r === parId[x.id].a ? 'ok' : 'ko';
+const entete = (X, temps, i) => [h('div', { class: 'bar' }, temps, h('span', { class: 'small' }, `Questions validées ${X.qs.filter(x => x.v).length}/40`)),
+  h('div', { class: 'dots', 'aria-hidden': 'true' }, X.qs.map((x, k) => h('i', { class: etat(X, x) + (k === i ? ' c' : '') })))];
+// Correction immédiate : le chronomètre est en pause
+function correction(X) {
+  clearInterval(tic);
+  const it = X.qs[X.montre], q = parId[it.id], e = etat(X, it);
+  const suite = () => { X.fin += Date.now() - X.pause; X.pause = X.montre = null; sauver(); examen(); };
+  page(entete(X, h('span', { class: 'time' }, mmss(X.fin - X.pause), h('span', { class: 'small soft' }, ' en pause')), X.montre),
+    h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t),
+    h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
+    h('div', { class: 'fb ' + e, role: 'status' }, h('p', {}, h('b', {}, { ok: 'C’est juste.', ko: 'Ce n’est pas la bonne réponse.', n: 'Vous n’avez pas choisi de réponse.' }[e])), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q))),
+    btn(X.file.length ? 'Question suivante' : 'Voir le résultat', suite, 'main'), abandon());
 }
 function examen() {
   const X = S.exam;
   if (!X) return aller('examen');
+  if (X.montre != null) return correction(X);
   if (Date.now() >= X.fin || !X.file.length) return finExamen();
   const i = X.file[0], it = X.qs[i], q = parId[it.id];
-  const faits = X.qs.filter(x => x.v).length;
   const temps = h('span', { class: 'time', role: 'timer' });
   const maj = () => { const ms = X.fin - Date.now(); if (ms <= 0) return finExamen(); temps.textContent = mmss(ms); temps.classList.toggle('low', ms < 5 * 60000); };
   const avancer = () => { X.sel = null; sauver(); examen(); };
-  page(h('div', { class: 'bar' }, temps, h('span', { class: 'small' }, `Questions validées ${faits}/40`)),
-    h('div', { class: 'dots', 'aria-hidden': 'true' }, X.qs.map((x, k) => h('i', { class: (x.v ? 'd' : x.p ? 'p' : '') + (k === i ? ' c' : '') }))),
+  page(entete(X, temps, i),
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), h('p', { class: 'tag' }, 'Sélectionnez la bonne réponse'),
     h('div', { class: 'opts', role: 'radiogroup', 'aria-label': 'Réponses' }, it.o.map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'r', checked: X.sel === o, onchange: () => { X.sel = o; sauver(); } }), h('span', {}, o)))),
-    btn('Valider', () => { it.r = X.sel; it.v = true; X.file.shift(); avancer(); }, 'main'),
+    btn('Valider', () => { it.r = X.sel; it.v = true; X.file.shift(); if (X.corr) { X.montre = i; X.pause = Date.now(); } avancer(); }, 'main'),
     X.file.length > 1 && btn('Passer la question', () => { it.p = true; X.file.push(X.file.shift()); avancer(); }),
-    h('button', { class: 'link', type: 'button', onclick: () => { if (confirm('Abandonner cet examen blanc ? Il ne sera pas enregistré.')) { S.exam = null; sauver(); aller(''); } } }, 'Abandonner l’examen'));
+    abandon());
   clearInterval(tic); tic = setInterval(maj, 500); maj();
 }
 let dernier = null;
@@ -188,7 +203,7 @@ function finExamen() {
   const X = S.exam;
   const det = X.qs.map(x => ({ q: parId[x.id], r: x.r, v: x.v, ok: x.v && x.r === parId[x.id].a }));
   det.forEach(x => { if (x.v) noter(x.q, x.ok, null); });
-  dernier = { det, s: det.filter(x => x.ok).length, duree: Math.min(Date.now(), X.fin) - X.debut };
+  dernier = { det, s: det.filter(x => x.ok).length, duree: Math.min(DUREE, DUREE - (X.fin - Date.now())) };
   S.exams = [{ d: Date.now(), s: dernier.s }, ...S.exams].slice(0, 30);
   S.exam = null; sauver();
   history.replaceState(null, '', '#/examen/resultat'); resultat();
@@ -208,24 +223,22 @@ function resultat() {
 function infos() {
   const a = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
   const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
+  const lien = 'https://examen-civique-prepa.netlify.app/';
+  const copier = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(lien); copier.textContent = 'Lien copié'; } catch { prompt('Copiez ce lien :', lien); } } }, 'Copier le lien');
   page(retour(), h('h1', {}, 'À propos'),
-    h('p', {}, 'Examen Civique est un outil d’étude personnel, gratuit et non officiel. Il n’est lié ni au ministère de l’Intérieur ni à France Éducation international, et il ne délivre aucune attestation.'),
-    h('p', {}, 'Il prépare à l’examen civique pour la ', h('b', {}, 'naturalisation ou la réintégration'), ' dans la nationalité française. Les examens pour la carte de séjour pluriannuelle et la carte de résident utilisent d’autres listes de questions.'),
-    h('h2', {}, 'Ce qui vient des sources officielles'),
-    h('ul', {}, h('li', {}, h('b', {}, `${window.CONNAISSANCES.length} questions de connaissance : `), 'les intitulés de la ', a(DG + 'questions-de-connaissance-pour-lexamen-civique-nationalite-francaise.html', 'liste du ministère de l’Intérieur'), ' (fichier du 12 décembre 2025, mis en ligne le 12 janvier 2026). La liste compte 259 lignes, dont une en double.'),
-      h('li', {}, h('b', {}, 'Réponses et numéros de page : '), 'fondés sur le ', a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (édition de mai 2026, publiée en juillet 2026). Les réponses absentes du livret portent la mention « Hors livret ».'),
-      h('li', {}, h('b', {}, 'Format de l’examen blanc : '), a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'manuel du candidat'), ' de France Éducation international (version B, septembre 2026).')),
-    h('p', { class: 'small soft' }, 'Versions vérifiées sur les sites officiels le 19 décembre 2026.'),
-    h('h2', {}, 'Ce qui n’est pas officiel'),
-    h('ul', {}, h('li', {}, 'Le ministère ne publie ni les choix de réponses ni un corrigé. Les choix, les bonnes réponses et les explications ont été rédigés pour cet outil, avec l’aide d’une IA (Claude).'),
-      h('li', {}, `Les vraies mises en situation ne sont pas publiées. Les ${window.SITUATIONS.length} proposées ici sont des exercices inspirés du livret.`),
-      h('li', {}, 'Des erreurs sont possibles. En cas de doute, le Livret du citoyen fait référence.')),
-    h('h2', {}, 'Comment vous entraîner'),
-    h('p', {}, 'En entraînement, dites votre réponse à voix haute avant d’afficher les choix. Indiquez ensuite si vous la saviez vraiment. Les questions fausses reviennent dans la séance, et vous pouvez reprendre plus tard celles trouvées grâce aux choix.'),
-    h('p', {}, 'Faites ensuite un examen blanc pour vous habituer au format et au temps.'),
-    h('h2', {}, 'Confidentialité'),
-    h('p', {}, 'Pas de compte, pas de publicité, pas de mesure d’audience. Vos progrès restent sur cet appareil.'),
-    btn('Effacer mes progrès', () => { if (confirm('Effacer définitivement tous vos progrès et vos résultats sur cet appareil ?')) { S.prog = {}; S.exams = []; S.exam = null; dernier = null; sauver(); aller(''); } }));
+    h('p', {}, 'Une application gratuite et indépendante pour préparer l’examen civique de la naturalisation.'),
+    h('h2', {}, 'Partager'),
+    h('div', { class: 'qr' }, h('img', { src: 'qr.svg', alt: 'QR code de l’application', width: '200', height: '200' }), h('p', { class: 'small' }, 'Scannez ce code avec un autre téléphone.')),
+    navigator.share && btn('Envoyer le lien', () => navigator.share({ title: 'Examen Civique', text: 'Pour préparer l’examen civique de la naturalisation', url: lien }).catch(() => { }), 'main'),
+    copier,
+    h('h2', {}, 'Sources officielles'),
+    h('ul', {}, h('li', {}, a(DG + 'questions-de-connaissance-pour-lexamen-civique-nationalite-francaise.html', `Les ${window.CONNAISSANCES.length} questions de connaissance`), ' (décembre 2025)'),
+      h('li', {}, a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (2026)'),
+      h('li', {}, a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'Manuel du candidat'), ' (septembre 2026)')),
+    h('p', { class: 'small soft' }, `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`),
+    h('h2', {}, 'Vos données'),
+    h('p', {}, 'Vos progrès restent sur cet appareil.'),
+    h('button', { class: 'link', type: 'button', onclick: () => { if (confirm('Effacer définitivement tous vos progrès et vos résultats sur cet appareil ?')) { S.prog = {}; S.exams = []; S.exam = null; dernier = null; sauver(); aller(''); } } }, 'Effacer mes progrès'));
 }
 
 // ── Navigation ──────────────────────────────────────────

@@ -10,9 +10,14 @@ const THEMES = [
 const DUREE = 45 * 60 * 1000, SEUIL = 32;
 const themeDe = n => THEMES.findIndex(t => n in t[1]);
 const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
-// Une mauvaise réponse peut porter une note : ["Le 6 juin 1944", "Débarquement en Normandie"]
-const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) =>
-  ({ id: hash(t), n, t, a, w: w.map(x => [].concat(x)[0]), no: Object.fromEntries(w.filter(Array.isArray)), p, e, m, th: themeDe(n), sit: n.startsWith('sit') }));
+// Un choix est un texte, ou [texte, note, « #date »] : une mauvaise réponse peut porter une note (« Débarquement en Normandie »),
+// et tout choix un lien vers une date de la frise (« #debarquement », « #- » pour aucune)
+const choixLu = x => { const [t, ...r] = [].concat(x); return { t, note: r.find(s => !s.startsWith('#')), lien: r.find(s => s.startsWith('#'))?.slice(1) }; };
+const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) => {
+  const cs = [a, ...w].map(choixLu);
+  return { id: hash(t), n, t, a: cs[0].t, w: cs.slice(1).map(c => c.t), no: Object.fromEntries(cs.filter(c => c.note).map(c => [c.t, c.note])),
+    lien: Object.fromEntries(cs.filter(c => c.lien).map(c => [c.t, c.lien])), p, e, m, th: themeDe(n), sit: n.startsWith('sit') };
+});
 const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 
 // ── Sauvegarde locale ───────────────────────────────────
@@ -336,8 +341,8 @@ function frise() {
     h('div', { class: 'frise-filtres' }, filtres),
     grande,
     h('h2', {}, 'Les jours de l’année'),
-    h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, , an, c]) => {
-      const e = F.E.find(x => x.an === an && x.c === c);
+    h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, , id]) => {
+      const e = F.PAR_ID[id];
       return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date}`)));
     })));
 }

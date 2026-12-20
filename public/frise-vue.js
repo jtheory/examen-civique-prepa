@@ -9,16 +9,14 @@ const FriseVue = (() => {
   const calme = () => document.documentElement.classList.contains('calme');
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== false)); return e; };
 
-  // ── Lien avec les questions : la réponse contient une année (« 1905 », « En 1945 », « 1939 – 1945 »…) ──
+  // ── Lien avec les questions : un choix pointe vers une date (« #securite-sociale » dans questions.js) ;
+  // sans lien, une année écrite dans le choix (« En 1936 », « 1936 – 1945 ») s'affiche sur une ligne à part
   const annees = t => (String(t).match(/\b(1[5-9]\d\d|20[0-4]\d)\b/g) || []).map(Number);
   function pour(q) {
-    const bon = annees(q.a);
-    if (!bon.length) return null;
-    const opts = Object.fromEntries(q.w.map(w => [w, annees(w)]).filter(([, a]) => a.length));
-    // Textes qui disent de quel événement il s'agit, du plus sûr au moins sûr
-    const indices = { [q.a]: [`${q.a} ${q.e || ''}`, q.t] };
-    for (const w in opts) indices[w] = [w, q.no?.[w] || ''];
-    return { a: q.a, bon, opts, indices };
+    const vise = c => { const l = q.lien?.[c]; if (l && l !== '-') return { id: l }; const a = annees(c); return a.length ? { a } : null; };
+    const bon = vise(q.a);
+    if (!bon) return null;
+    return { a: q.a, bon, opts: Object.fromEntries(q.w.map(w => [w, vise(w)]).filter(([, v]) => v)) };
   }
 
   // Position dans l'année d'après le mois (« 14 juillet 1789 » avant « 26 août 1789 ») ; sans mois, le milieu de l'année
@@ -41,27 +39,17 @@ const FriseVue = (() => {
     bloc.append(liste);
     let cat = null, choisi = null;
 
-    // Années mises en avant après une question : la bonne réponse, le choix fait
+    // Dates mises en avant après une question : la bonne réponse, le choix fait
     const marques = [];
     if (focus) {
-      marques.push({ a: focus.bon, cls: 'bon', txt: 'Bonne réponse' });
-      if (choix && choix !== focus.a && focus.opts[choix]) marques.push({ a: focus.opts[choix], cls: 'faux', txt: 'Votre choix' });
+      marques.push({ ...focus.bon, cls: 'bon', txt: 'Bonne réponse' });
+      if (choix && choix !== focus.a && focus.opts[choix]) marques.push({ ...focus.opts[choix], cls: 'faux', txt: 'Votre choix' });
     }
-    // Une marque désigne les dates de son année (ou la période exacte « 1939 – 1945 ») ; sans date, une ligne à part
     const evs = F.E.map(ev => ({ ...ev, t0: t0(ev), ev }));
-    // Plusieurs dates la même année (1945 : capitulation, Sécurité sociale, ONU) : seules celles dont le texte partage un mot
-    // avec la réponse (puis son explication, puis la question ; pour un autre choix, sa note) ; sinon toutes
-    const VIDES = new Set(['quand', 'quelle', 'quelles', 'annee', 'depuis', 'france', 'francais', 'francaise', 'etait', 'elle', 'avant', 'apres']);
-    const mots = t => new Set((String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]{5,}/g) || []).filter(w => !VIDES.has(w)));
     for (const m of marques) {
-      const textes = m.cls === 'bon' ? focus.indices[focus.a] : focus.indices[choix], fin = m.a.length > 1 ? m.a[m.a.length - 1] : null;
-      let ev = evs.filter(e => e.an === m.a[0] && (fin ? e.fin === fin : true));
-      for (const texte of textes) {
-        const proches = ev.filter(e => [...mots(texte)].some(w => mots(e.t).has(w)));
-        if (proches.length) { ev = proches; break; }
-      }
-      if (ev.length) ev.forEach(e => { e.m = m; });
-      else evs.push({ an: m.a[0], fin: fin ?? undefined, date: fin ? `${m.a[0]} – ${fin}` : String(m.a[0]), t: '', z: 1, t0: m.a[0] + .5, seule: true, m });
+      if (m.id) { const e = evs.find(x => x.id === m.id); if (e) e.m = m; continue; }
+      const fin = m.a.length > 1 ? m.a[m.a.length - 1] : null;
+      evs.push({ an: m.a[0], fin: fin ?? undefined, date: fin ? `${m.a[0]} – ${fin}` : String(m.a[0]), t: '', z: 1, t0: m.a[0] + .5, seule: true, m });
     }
     const marqueDe = e => e.m;
     evs.sort((a, b) => a.t0 - b.t0);

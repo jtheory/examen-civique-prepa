@@ -184,7 +184,10 @@ const CarteVue = (() => {
     function ici() { // la bonne réponse et le choix fait, sinon tous les lieux de la question
       const ids = [focus.bon, ...(choix && focus.opts[choix] ? [focus.opts[choix]] : [])];
       const [x0, y0, x1, y1] = union(ids.map(boiteDe));
-      return cadrer([x0, y0, x1 + (x1 - x0) * .2, y1], .3, 30); // un peu plus de place à droite, pour les noms
+      // Un territoire d'outre-mer se montre à l'échelle du continent voisin (l'Afrique et l'océan Indien pour La Réunion) :
+      // de près, on ne voit qu'une île dans la mer, sans savoir où elle est.
+      const min = C.lieux[focus.bon].t === 'terr' ? 1000 : 30;
+      return cadrer([x0, y0, x1 + (x1 - x0) * .2, y1], .3, min); // un peu plus de place à droite, pour les noms
     }
     const zoomer = (f, cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2) => {
       const w = Math.min(C.w * 1.1, Math.max(4, vb[2] * f)), h = w * vb[3] / vb[2];

@@ -197,7 +197,16 @@ function session() {
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
-      else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => { FETE.jouer('savais'); suite(true, true); }, 'main')));
+      else if (S.opt.voix) {
+        // « Je la savais » sert surtout de bouton « suivante » : pas de son. En « Ludique », le bouton confirme (« ✓ Acquise ») avant de passer.
+        let parti = false; // un seul clic compte pendant la confirmation
+        const revoir = btn('À revoir', () => { if (!parti) suite(true, false); }), savais = btn('Je la savais', () => {
+          if (parti) return;
+          if (!FETE.on() || calme()) return suite(true, true);
+          parti = true; savais.textContent = '✓ Acquise'; FETE.pop(savais); setTimeout(() => suite(true, true), 450);
+        }, 'main');
+        suites.replaceChildren(fb, h('div', { class: 'duo' }, revoir, savais));
+      }
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
       if (juste) { FETE.jouer(palier ? 'serie' : 'juste'); FETE.pop(bs[opts.indexOf(q.a)]); if (palier) FETE.medaille(ses.serie); else FETE.eclat(bs[opts.indexOf(q.a)], 16); }
       else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }

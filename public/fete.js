@@ -34,7 +34,6 @@ const FETE = (() => {
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19];
   const SONS = {
     juste: () => { cloche(784, 0, .35); cloche(1175, .09, .6); },
-    savais: () => [784, 988, 1175, 1568].forEach((f, i) => cloche(f, i * .06, .5, .11)),
     serie: () => [1047, 1319, 1568, 2093].forEach((f, i) => cloche(f, i * .07, .5, .1)),
     faux: () => note(196, 0, .3, { type: 'triangle', vol: .13, vers: 165 }), // discret, pas de « buzzer »
     tic: i => note(330 * 2 ** (i / 24), 0, .07, { type: 'triangle', vol: .09 }),

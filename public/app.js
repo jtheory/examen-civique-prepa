@@ -113,7 +113,8 @@ function accueil() {
 }
 
 // ── Préférences : rarement changées, donc en bas de page et en petit ──
-const ICONES = { son: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11', muet: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5' };
+const ICONES = { son: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11', muet: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5',
+  coche: 'M5 12.5l4.5 4.5L19 7.5', marque: 'M7 4h10v16l-5-4-5 4z' };
 const icone = d => { const s = h('span', { class: 'ic' }); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return s; };
 function preferences() {
   const o = S.opt, son = h('span', {});
@@ -198,13 +199,16 @@ function session() {
       const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) {
-        // « Je la savais » sert surtout de bouton « suivante » : pas de son. En « Ludique », le bouton confirme (« ✓ Acquise ») avant de passer.
+        // Ces deux boutons servent surtout de « suivante » : pas de son. En « Ludique », le bouton choisi confirme
+        // (« ✓ Acquise », ou un marque-page « Notée à revoir ») avant de passer.
         let parti = false; // un seul clic compte pendant la confirmation
-        const revoir = btn('À revoir', () => { if (!parti) suite(true, false); }), savais = btn('Je la savais', () => {
+        const choisir = (b, su, ic, txt) => {
           if (parti) return;
-          if (!FETE.on() || calme()) return suite(true, true);
-          parti = true; savais.textContent = '✓ Acquise'; FETE.pop(savais); setTimeout(() => suite(true, true), 450);
-        }, 'main');
+          if (!FETE.on() || calme()) return suite(true, su);
+          parti = true; b.replaceChildren(icone(ic), txt); FETE.pop(b); setTimeout(() => suite(true, su), 450);
+        };
+        const revoir = btn('À revoir', () => choisir(revoir, false, ICONES.marque, 'Notée à revoir'));
+        const savais = btn('Je la savais', () => choisir(savais, true, ICONES.coche, 'Acquise'), 'main');
         suites.replaceChildren(fb, h('div', { class: 'duo' }, revoir, savais));
       }
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));

@@ -50,6 +50,7 @@ fieldset{min-width:0}legend{font-weight:700;float:left;width:100%;padding:0;marg
 .switch::before{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--soft)}.switch:checked{background:var(--plein)}.switch:checked::before{left:24px;background:var(--on)}
 .amb{display:flex;align-items:center;gap:.4rem}.seg.petit label{min-height:40px;padding:.3rem .8rem}
 .icone{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}.icone svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn .ic svg{display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .icone[aria-pressed=true]{background:var(--plein);border-color:var(--plein);color:var(--on)}
 /* Questions */
 .bar{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.6rem 0;font-variant-numeric:tabular-nums;z-index:1}

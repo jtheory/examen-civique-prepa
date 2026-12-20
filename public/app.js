@@ -199,13 +199,14 @@ function session() {
       const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) {
-        // Ces deux boutons servent surtout de « suivante » : pas de son. En « Ludique », le bouton choisi confirme
-        // (« ✓ Acquise », ou un marque-page « Notée à revoir ») avant de passer.
-        let parti = false; // un seul clic compte pendant la confirmation
+        // Ces deux boutons servent surtout de « suivante » : pas de son. En « Ludique », une étiquette monte du bouton choisi
+        // (« ✓ Acquise », ou un marque-page « Notée à revoir ») et s'efface pendant que la question suivante arrive.
+        let parti = false; // un seul clic compte
         const choisir = (b, su, ic, txt) => {
           if (parti) return;
+          parti = true; FETE.envol(b, icone(ic), txt);
           if (!FETE.on() || calme()) return suite(true, su);
-          parti = true; b.replaceChildren(icone(ic), txt); FETE.pop(b); setTimeout(() => suite(true, su), 450);
+          setTimeout(() => suite(true, su), 250);
         };
         const revoir = btn('À revoir', () => choisir(revoir, false, ICONES.marque, 'Notée à revoir'));
         const savais = btn('Je la savais', () => choisir(savais, true, ICONES.coche, 'Acquise'), 'main');

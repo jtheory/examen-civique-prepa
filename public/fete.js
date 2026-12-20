@@ -99,6 +99,16 @@ const FETE = (() => {
     animer(m, images, { duration: 2000, easing: 'ease-out' });
     if (!calme()) setTimeout(() => { if (m.isConnected) eclat(m, 28); }, 280);
   }
+  // Petite étiquette qui monte depuis un bouton et s'efface (« Acquise », « Notée à revoir ») ; la page peut changer dessous.
+  function envol(el, ...contenu) {
+    if (!on() || calme() || !el) return;
+    const r = el.getBoundingClientRect(), e = document.createElement('div');
+    e.className = 'envol'; e.append(...contenu); couche().append(e);
+    const w = e.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    e.style.left = x + 'px'; e.style.top = (r.top - e.offsetHeight - 6) + 'px';
+    animer(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)', offset: .2 }, { opacity: 1, offset: .55 }, { opacity: 0, transform: 'translateY(-48px)' }],
+      { duration: 1000, easing: 'ease-out' });
+  }
   const pop = el => { if (on() && !calme() && el) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
   const secouer = el => { if (on() && !calme() && el) el.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }); };
 
@@ -118,5 +128,5 @@ const FETE = (() => {
     return finir;
   }
 
-  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, medaille, pop, secouer, compter };
+  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, medaille, envol, pop, secouer, compter };
 })();

@@ -324,7 +324,7 @@ function resultat() {
       if (i >= SEUIL && !passe) { passe = true; hero.classList.add('reussi'); FETE.jouer('reussi'); FETE.pop(score); FETE.eclat(score, 36); }
       else if (!saut && i > SEUIL) { FETE.jouer('bonus', i - SEUIL - 1); FETE.pop(etiq); FETE.eclat(etiq, 8); }
       else if (!saut) FETE.jouer('tic', i);
-    }, () => { titre.classList.remove('attente'); if (s >= SEUIL) { FETE.pluie(); FETE.jouer('applaudir', (s - SEUIL) / (40 - SEUIL)); } else FETE.jouer('fin'); });
+    }, () => { titre.classList.remove('attente'); if (s >= SEUIL) { FETE.pluie(); FETE.jouer('applaudir', (s - SEUIL) / (40 - SEUIL)); if (s >= 38) FETE.feux([4, 6, 9][s - 38]); } else FETE.jouer('fin'); });
     hero.addEventListener('click', finir);
   }
   page(hero, jauge,

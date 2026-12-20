@@ -34,13 +34,25 @@ const FETE = (() => {
   // Applaudissements : des « mains » qui frappent chacune à son rythme (bruit blanc court, filtré).
   // force de 0 (32/40 tout juste) à 1 (40/40) : plus de mains, plus fort, plus longtemps.
   let bruit = null;
-  function applaudir(force = 0) {
-    const a = ctx, k = Math.max(0, Math.min(1, force));
+  function bruitBlanc() {
     if (!bruit) {
-      bruit = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = bruit.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    return bruit;
+  }
+  // Un souffle de bruit blanc : filtre (type, fréquence de départ → d'arrivée), volume, durée, position gauche-droite (-1 à 1).
+  function souffle(t0, dur, { type = 'bandpass', f, vers, q = 1, vol, pan = 0, attaque = .005 }) {
+    const a = ctx, t = a.currentTime + .01 + t0, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : a.createGain();
+    src.buffer = bruitBlanc(); fl.type = type; fl.Q.value = q;
+    fl.frequency.setValueAtTime(f, t); if (vers) fl.frequency.exponentialRampToValueAtTime(vers, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attaque); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    if (p.pan) p.pan.value = pan;
+    src.connect(fl).connect(g).connect(p).connect(sortie); src.start(t, Math.random() * .5, dur + .05);
+  }
+  function applaudir(force = 0) {
+    const a = ctx, k = Math.max(0, Math.min(1, force)), bruit = bruitBlanc();
     const mains = Math.round(6 + 26 * k), dur = 2.2 + 2.6 * k, vol = .2 + .3 * k, t0 = a.currentTime + .02;
     const salle = a.createGain(); // montée rapide, tenue, puis la salle se calme
     salle.gain.setValueAtTime(.0001, t0); salle.gain.exponentialRampToValueAtTime(1, t0 + .35);
@@ -67,6 +79,12 @@ const FETE = (() => {
     bonus: i => cloche(1047 * 2 ** (GAMME[Math.min(i, GAMME.length - 1)] / 12), 0, .45, .12),
     reussi: () => { [523, 659, 784].forEach((f, i) => cloche(f, i * .1, .35)); [523, 659, 784, 1047].forEach(f => cloche(f, .32, 1.4, .08)); },
     applaudir,
+    fusee: pan => souffle(0, .75, { f: 500, vers: 2600, q: 2.5, vol: .5, pan, attaque: .3 }),
+    boum: pan => {
+      souffle(0, 1.3, { type: 'lowpass', f: 900, vers: 90, vol: 1, pan });
+      note(90, 0, .5, { vol: .5, vers: 40 });
+      for (let k = 0; k < 18; k++) souffle(.25 + Math.random() * 1, .03, { type: 'highpass', f: 2500 + Math.random() * 3000, vol: .15 + Math.random() * .2, pan: pan + (Math.random() - .5) * .4 }); // crépitement
+    },
     fin: () => { cloche(523, 0, .5, .1); cloche(659, .14, .7, .1); },
   };
   const jouer = (nom, ...a) => { if (audio()) SONS[nom](...a); };
@@ -106,6 +124,35 @@ const FETE = (() => {
       animer(p, [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${d}px,${innerHeight * .55}px) rotate(${tour / 2}deg)`, offset: .5 }, { transform: `translate(${-d / 2}px,${innerHeight + 40}px) rotate(${tour}deg)` }],
         { duration: 2200 + Math.random() * 1600, delay: Math.random() * 1200, easing: 'ease-in' });
     }
+  }
+  // Feu d'artifice : n fusées qui montent du bas de l'écran et éclatent, chacune avec son sifflement et sa détonation.
+  // En mouvement réduit, on n'entend que le son.
+  const FEUX = ['#2447a8', '#d8343f', '#f0bb5c', '#8fabff', '#ff7a85', '#ffd76e'];
+  function feux(n = 5) {
+    if (!on()) return;
+    for (let k = 0; k < n; k++) setTimeout(() => {
+      const x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .3), pan = (x / innerWidth - .5) * 1.4, coul = FEUX[Math.floor(Math.random() * FEUX.length)];
+      jouer('fusee', pan);
+      if (!calme()) {
+        const f = particule(x, innerHeight + 10);
+        f.style.cssText += `;width:4px;height:12px;border-radius:2px;background:${coul};box-shadow:0 0 8px ${coul}`;
+        animer(f, [{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${y - innerHeight - 10}px)`, opacity: .9 }], { duration: 750, easing: 'cubic-bezier(.2,.6,.4,1)' });
+      }
+      setTimeout(() => {
+        jouer('boum', pan);
+        if (calme()) return;
+        const nb = 40, v0 = 170 + Math.random() * 90;
+        for (let i = 0; i < nb; i++) {
+          const p = particule(x, y), a = i / nb * 2 * Math.PI + Math.random() * .15, v = v0 * (.75 + Math.random() * .35), D = 1.1 + Math.random() * .5, images = [];
+          p.style.cssText += `;width:7px;height:7px;border-radius:50%;background:${Math.random() < .2 ? '#fff' : coul};box-shadow:0 0 8px 1px ${coul}`;
+          for (let s = 0; s <= 8; s++) {
+            const t = s / 8 * D, frein = 1 - Math.exp(-2.5 * t); // l'éclat ralentit vite puis retombe
+            images.push({ transform: `translate(${Math.cos(a) * v * frein}px,${Math.sin(a) * v * frein + 60 * t * t}px)`, opacity: s < 5 ? 1 : 1 - (s - 4) / 4 });
+          }
+          animer(p, images, { duration: D * 1000, easing: 'linear' });
+        }
+      }, 750);
+    }, k * 650 + Math.random() * 250);
   }
   // Médaille sur ruban tricolore, au centre de l'écran, qui s'envole puis disparaît (ne reste pas sur la page).
   function medaille(n) {
@@ -157,5 +204,5 @@ const FETE = (() => {
     return finir;
   }
 
-  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, medaille, envol, pop, secouer, compter };
+  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, feux, medaille, envol, pop, secouer, compter };
 })();

@@ -106,8 +106,9 @@ const FETE = (() => {
     e.className = 'envol'; e.append(...contenu); couche().append(e);
     const w = e.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
     e.style.left = x + 'px'; e.style.top = (r.top - e.offsetHeight - 6) + 'px';
-    animer(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)', offset: .2 }, { opacity: 1, offset: .55 }, { opacity: 0, transform: 'translateY(-48px)' }],
-      { duration: 1000, easing: 'ease-out' });
+    // apparaît vite, reste lisible environ une seconde en montant doucement, puis s'efface
+    animer(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)', offset: .1 }, { opacity: 1, transform: 'translateY(-16px)', offset: .7 }, { opacity: 0, transform: 'translateY(-48px)' }],
+      { duration: 1800, easing: 'linear' });
   }
   const pop = el => { if (on() && !calme() && el) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
   const secouer = el => { if (on() && !calme() && el) el.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }); };

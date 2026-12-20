@@ -200,7 +200,7 @@ function session() {
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) {
         // Ces deux boutons servent surtout de « suivante » : pas de son. En « Ludique », une étiquette monte du bouton choisi
-        // (« ✓ Acquise », ou un marque-page « Notée à revoir ») et s'efface pendant que la question suivante arrive.
+        // (« ✓ Acquise », ou un marque-page « Notée à revoir ») et reste lisible environ une seconde pendant que la question suivante arrive.
         let parti = false; // un seul clic compte
         const choisir = (b, su, ic, txt) => {
           if (parti) return;

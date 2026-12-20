@@ -258,7 +258,7 @@ const CarteVue = (() => {
     const premiere = () => {
       if (!focus) return poser(cadreDe(vue || 'metropole'));
       const ctx = cadreDe(parent), but = ici();
-      if (but[2] > ctx[2] * .6) return poser(but);
+      if (calme() || but[2] > ctx[2] * .6) return poser(but); // « Réduire les mouvements » : directement la réponse
       poser(ctx); setTimeout(() => voler(but, true), 400);
     };
     requestAnimationFrame(() => { poser(vb); premiere(); });

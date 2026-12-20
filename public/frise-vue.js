@@ -239,7 +239,7 @@ const FriseVue = (() => {
     // Première vue. Avec une question : on part de toute la frise et on zoome sur les réponses
     requestAnimationFrame(() => {
       poser(vue);
-      if (focus) { const tous = marques.filter(m => m.cls !== 'autre').flatMap(m => m.a); setTimeout(() => voler(autour(Math.min(...tous), Math.max(...tous))), 400); }
+      if (focus) { const tous = marques.filter(m => m.cls !== 'autre').flatMap(m => m.a); const aller = () => voler(autour(Math.min(...tous), Math.max(...tous))); calme() ? aller() : setTimeout(aller, 400); }
       else if (quand) poser(quand);
     });
     new ResizeObserver(() => { tailles = null; largeurMesuree = 0; dessiner(); }).observe(plan);

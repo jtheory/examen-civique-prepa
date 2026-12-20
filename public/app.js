@@ -24,7 +24,7 @@ try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) {
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...S, ses: ses && { ...ses, file: ses.file.map(q => q.id), r2: [...ses.r2] } })); } catch { } };
 FETE.regler(() => ({ on: S.opt.ambiance === 'ludique', son: S.opt.son }));
-// « Réduire les mouvements » : la carte et la frise changent de vue d'un coup, sans glisser. Par défaut, le réglage du téléphone.
+// « Réduire les mouvements » : la carte change de vue d'un coup, sans glisser. Par défaut, le réglage du téléphone.
 const mouvementsSysteme = matchMedia('(prefers-reduced-motion: reduce)');
 const calme = () => S.opt.calme ?? mouvementsSysteme.matches;
 const appliquerCalme = () => document.documentElement.classList.toggle('calme', calme());
@@ -119,7 +119,7 @@ function preferences() {
   return h('section', {}, h('h2', {}, 'Préférences'), h('div', { class: 'carte prefs' },
     h('label', { class: 'ligne' }, h('span', {}, 'Répondre à voix haute d’abord'),
       h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: o.voix, onchange: e => { o.voix = e.target.checked; sauver(); } })),
-    h('label', { class: 'ligne' }, h('span', {}, 'Réduire les mouvements', h('span', { class: 'small soft bloc' }, 'La carte et la frise changent de vue sans glisser')),
+    h('label', { class: 'ligne' }, h('span', {}, 'Réduire les mouvements', h('span', { class: 'small soft bloc' }, 'La carte change de vue sans glisser')),
       h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: calme(), onchange: e => { o.calme = e.target.checked; sauver(); appliquerCalme(); } })),
     h('div', { class: 'ligne' }, h('span', { id: 'l-amb' }, 'Ambiance'), h('div', { class: 'amb' },
       h('div', { class: 'seg petit', role: 'radiogroup', 'aria-labelledby': 'l-amb' }, [['sobre', 'Sobre'], ['ludique', 'Ludique']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'ambiance', value: v, checked: o.ambiance === v, onchange: e => {
@@ -327,34 +327,19 @@ function carte() {
 function frise() {
   const F = window.FRISE, grande = FriseVue.creer({ libre: true });
   let cat = null;
-  const liste = h('tbody', {}), nb = h('span', {});
-  const remplir = () => {
-    const evs = F.E.filter(e => !cat || e.c === cat);
-    nb.textContent = `(${evs.length})`;
-    liste.replaceChildren(...evs.map(e => h('tr', {}, h('td', {}, h('button', { class: 'lien', type: 'button', onclick: () => voir(e) }, h('b', {}, e.date), ' ', e.t)))));
-  };
-  const voir = e => { grande.montrer(e); grande.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }); };
+  const choisir = c => { cat = c; filtres.querySelectorAll('.cb').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === String(c)))); grande.filtrer(c); };
+  // Un jour de l'année : on revient à toutes les catégories si sa date était filtrée
+  const voir = e => { if (cat && e.c !== cat) choisir(null); grande.montrer(e); };
   const filtres = h('div', { class: 'seg-puces', role: 'group', 'aria-label': 'Catégorie' }, [[null, 'Tout'], ...Object.entries(F.CATS)].map(([c, t]) =>
-    h('button', { type: 'button', class: 'cb', 'aria-pressed': String(c === cat), onclick: e => {
-      cat = c; filtres.querySelectorAll('.cb').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); grande.filtrer(c); remplir();
-    } }, t)));
-  remplir();
-  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Faites défiler les années ; pincez ou touchez + et − pour zoomer. En zoomant, les dates sur lesquelles porte une question sont signalées.'),
-    filtres, grande,
+    h('button', { type: 'button', class: 'cb', 'data-c': String(c), 'aria-pressed': String(c === cat), onclick: () => choisir(c) }, t)));
+  page(h('h1', {}, 'Frise des dates'),
+    h('div', { class: 'frise-filtres' }, filtres),
+    grande,
     h('h2', {}, 'Les jours de l’année'),
     h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, , an, c]) => {
       const e = F.E.find(x => x.an === an && x.c === c);
       return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date}`)));
-    })),
-    h('details', { class: 'carte' }, h('summary', {}, 'Liste des dates\u00a0', nb), h('table', { class: 'dates' }, liste)));
-  // La frise remplit l'écran jusqu'aux boutons d'époque, juste au-dessus de la barre de navigation
-  const plan = grande.querySelector('.frise-plan'), epoques = grande.querySelector('.frise-rangee');
-  const ajuster = () => {
-    if (!plan.isConnected) return removeEventListener('resize', ajuster);
-    const bas = innerHeight - document.querySelector('nav').offsetHeight - epoques.offsetHeight - 14;
-    plan.style.setProperty('--h', Math.max(320, bas - (plan.getBoundingClientRect().top + scrollY)) + 'px');
-  };
-  ajuster(); addEventListener('resize', ajuster);
+    })));
 }
 
 // ── À propos ────────────────────────────────────────────

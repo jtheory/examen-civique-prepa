@@ -1,15 +1,13 @@
 'use strict';
-// Frise des dates, verticale (lisible sur téléphone) : les années descendent.
-// Le défilement est celui du navigateur (glisser d'un doigt, avec élan, même sur une date) : la frise est une longue bande,
-// et zoomer change sa hauteur (pincer, + et −, ou Ctrl + molette). Le dessin, lui, ne couvre que la partie visible.
-// Rien à toucher dans la frise : zoomer montre plus de détails (« question d'examen » sous les dates concernées, quand il y a la place).
-// Pas de numéro de page sur la page Frise (ils restent dans frise.js, pour vérifier les dates).
+// Frise des dates : une liste, de la plus ancienne à la plus récente. Aucune date n'est jamais cachée
+// (seul le filtre par catégorie, sur la page Frise, en retire). Pas de zoom : on fait défiler.
+// Un long intervalle entre deux dates laisse un peu plus de place (échelle logarithmique), jamais plus d'un quart de l'écran,
+// avec la durée écrite (« 191 ans »). Les guerres (dates de début et de fin) épaississent la ligne sur toute leur durée.
+// Les régimes (p. 38) sont des intertitres. Pas de numéro de page dans l'appli (ils restent dans frise.js).
 const FriseVue = (() => {
-  const F = window.FRISE, NS = 'http://www.w3.org/2000/svg';
-  const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) if (v != null) e.setAttribute(a, v); return e; };
+  const F = window.FRISE;
   const calme = () => document.documentElement.classList.contains('calme');
-  const MIN = 1585, MAX = 2030, TOUT = [MIN, MAX];
-  const VUES = [['Tout', TOUT], ['Révolution et Empire', [1785, 1817]], ['XIXe siècle', [1813, 1916]], ['Guerres mondiales', [1910, 1948]], ['Depuis 1945', [1942, 2028]]];
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== false)); return e; };
 
   // ── Lien avec les questions : la réponse contient une année (« 1905 », « En 1945 », « 1939 – 1945 »…) ──
   const annees = t => (String(t).match(/\b(1[5-9]\d\d|20[0-4]\d)\b/g) || []).map(Number);
@@ -19,255 +17,102 @@ const FriseVue = (() => {
     return { a: q.a, bon, opts: Object.fromEntries(q.w.map(w => [w, annees(w)]).filter(([, a]) => a.length)) };
   }
 
-  // ── Une frise ──────────────────────────────────────────
-  // opts : focus (résultat de pour), choix (réponse donnée), libre (page Frise : gestes, filtres, détail)
-  function creer({ focus = null, choix = null, libre = false, quand = null } = {}) {
-    const bloc = document.createElement('div'); bloc.className = 'frise-bloc' + (libre ? ' libre' : '');
-    const plan = document.createElement('div'); plan.className = 'frise-plan';
-    const defil = document.createElement('div'); defil.className = 'frise-defil';
-    const scene = document.createElement('div'); scene.className = 'frise-scene'; // reste en place (sticky) pendant le défilement
-    const espace = document.createElement('div'); // donne sa hauteur à la bande
-    const svg = s('svg', { 'aria-hidden': 'true' }), calque = document.createElement('div'); calque.className = 'frise-noms';
-    scene.append(svg, calque); defil.append(scene, espace); plan.append(defil);
-    const fonds = s('g'), axe = s('g'), traits = s('g'), points = s('g');
-    svg.append(fonds, axe, traits, points);
-    let vue = [...TOUT], k = 1, anim = null, cat = null, choisi = null; // k : pixels par an
-    const AX = 58; // x de l'axe ; les années sont à gauche, les événements à droite
+  // Position dans l'année d'après le mois (« 14 juillet 1789 » avant « 26 août 1789 ») ; sans mois, le milieu de l'année
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const t0 = ev => { const m = MOIS.findIndex(n => new RegExp(`\\b${n}\\b`).test(ev.date)); return ev.an + (m < 0 ? .5 : (m + .5) / 12); };
+  // « 14 juillet 1789 » → année « 1789 », précision « 14 juillet » ; « 1939 – 1945 » reste entier
+  const decouper = date => {
+    const r = date.match(/^(\d{4})\s*–\s*(\d{4})$/); if (r) return [r[1], `– ${r[2]}`];
+    const m = date.match(/^(.*?)\s*(\d{4})$/); return m ? [m[2], m[1]] : [date, ''];
+  };
+  const periodeDe = t => F.PERIODES.find(([, d, f]) => t >= d && t < f);
 
-    // Années mises en avant : la bonne réponse, le choix fait, les autres choix
+  // Place laissée par un intervalle de n années : rien pour la même année, puis de plus en plus, au plus un quart de l'écran
+  const ecart = (n, plafond) => n < 1 ? 0 : Math.min(plafond, Math.max(0, 24 * Math.log(1 + n) - 12));
+
+  // opts : focus (résultat de pour) et choix (réponse donnée) après une question ; libre : la page Frise
+  function creer({ focus = null, choix = null, libre = false } = {}) {
+    const bloc = el('div', 'frise-bloc' + (libre ? ' libre' : ' boite'));
+    const liste = el('ol', 'fl');
+    bloc.append(liste);
+    let cat = null, choisi = null;
+
+    // Années mises en avant après une question : la bonne réponse, le choix fait
     const marques = [];
     if (focus) {
       marques.push({ a: focus.bon, cls: 'bon', txt: 'Bonne réponse' });
       if (choix && choix !== focus.a && focus.opts[choix]) marques.push({ a: focus.opts[choix], cls: 'faux', txt: 'Votre choix' });
-      for (const [w, a] of Object.entries(focus.opts)) if (w !== choix) marques.push({ a, cls: 'autre' });
     }
-    const marqueDe = an => marques.find(m => an >= m.a[0] && an <= m.a[m.a.length - 1]);
-
-    // Étiquettes : la date et l'événement ; en zoomant, « question d'examen » en 2e ligne
-    const items = F.E.map(ev => {
-      const b = document.createElement('span'); b.className = 'ev';
-      const d = document.createElement('b'); d.textContent = ev.date;
-      b.append(d, ' ', ev.t);
-      if (ev.q) { const r = document.createElement('span'); r.className = 'ref'; r.textContent = 'Question d’examen'; b.append(r); }
-      calque.append(b);
-      return { ev, b, pt: null, trait: null, m: marqueDe(ev.an) };
-    });
-    const per = F.PERIODES.map(([n, d, f], i) => {
-      const r = s('rect', { class: 'per' + (i % 2 ? ' impair' : ''), x: 0 }), e = document.createElement('span'); e.className = 'per-nom'; e.textContent = n;
-      fonds.append(r); calque.append(e);
-      return { n, d, f, r, e };
-    });
-    for (const it of items) {
-      it.pt = s(it.ev.fin ? 'rect' : 'circle', it.ev.fin ? { class: 'pt periode', x: AX + 5, width: 5, rx: 2.5 } : { class: 'pt', cx: AX, r: it.ev.z === 1 ? 4.5 : 3.5 });
-      it.trait = s('path', { class: 'trait' });
-      points.append(it.pt); traits.append(it.trait);
+    // Une marque désigne les dates de son année (ou la période exacte « 1939 – 1945 ») ; sans date, une ligne à part
+    const evs = F.E.map(ev => ({ ...ev, t0: t0(ev), ev }));
+    const mots = t => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z]{5,}/g) || []);
+    for (const m of marques) {
+      const texte = m.cls === 'bon' ? focus.a : choix, fin = m.a.length > 1 ? m.a[m.a.length - 1] : null;
+      let ev = evs.filter(e => e.an === m.a[0] && (fin ? e.fin === fin : true));
+      const proches = ev.filter(e => [...mots(texte)].some(w => mots(e.t).has(w)));
+      if (proches.length) ev = proches;
+      if (ev.length) ev.forEach(e => { e.m = m; });
+      else evs.push({ an: m.a[0], fin: fin ?? undefined, date: fin ? `${m.a[0]} – ${fin}` : String(m.a[0]), t: '', z: 1, t0: m.a[0] + .5, seule: true, m });
     }
+    const marqueDe = e => e.m;
+    evs.sort((a, b) => a.t0 - b.t0);
 
-    const W = () => defil.clientWidth || 340, H = () => defil.clientHeight || 400, PAD = 14;
-    const y = an => PAD + (an - vue[0]) / (vue[1] - vue[0]) * (H() - 2 * PAD);
-    // Position dans l'année d'après le mois (« 14 juillet 1789 » avant « 26 août 1789 ») ; sans mois, le milieu de l'année
-    const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    for (const ev of F.E) { const m = MOIS.findIndex(n => new RegExp(`\\b${n}\\b`).test(ev.date)); ev.t0 = ev.an + (m < 0 ? .5 : (m + .5) / 12); }
-    const yEv = ev => y(ev.t0);
-    let tailles = null, largeurMesuree = 0;
-    function mesurer() { // une fois par largeur de frise
-      const w = W(); if (w === largeurMesuree && tailles) return;
-      largeurMesuree = w;
-      calque.classList.add('mesure');
-      for (const it of items) { it.b.style.maxWidth = (w - AX - 22) + 'px'; }
-      tailles = new Map(per.map(p => [p.e, [p.e.offsetWidth, p.e.offsetHeight]]));
-      for (const it of items) { // [largeur, hauteur] sans la page, puis avec
-        const court = [it.b.offsetWidth, it.b.offsetHeight]; it.b.classList.add('complet');
-        tailles.set(it.b, [court, [it.b.offsetWidth, it.b.offsetHeight]]); it.b.classList.remove('complet');
-      }
-      calque.classList.remove('mesure');
-    }
-    const rang = it => it === choisi ? -1 : it.m ? (it.m.cls === 'autre' ? 1 : 0) : it.ev.z + (it.ev.q ? 0 : .5);
-
-    function dessiner() {
-      if (!plan.isConnected || !defil.clientWidth) return;
-      mesurer();
-      dessine = defil.scrollTop;
-      const w = W(), h = H(), span = vue[1] - vue[0], pris = [];
-      const touche = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-      const libreIci = bx => bx[1] >= 0 && bx[3] <= h && !pris.some(p => touche(bx, p));
-      // Périodes : bandes de fond, nom en haut de la partie visible
-      for (const p of per) {
-        const y0 = Math.max(y(p.d), -2), y1 = Math.min(y(p.f), h + 2), vis = y1 > y0;
-        p.r.setAttribute('y', y0); p.r.setAttribute('height', Math.max(0, y1 - y0)); p.r.setAttribute('width', w);
-        const [pw, ph] = tailles.get(p.e), boite = t => [w - pw - 8, t, w - 4, t + ph];
-        const bx = boite(y0 + 3);
-        const ok = vis && y1 - bx[1] > ph + 3 && libreIci(bx);
-        p.e.hidden = !ok;
-        if (ok) { p.e.style.transform = `translate(${bx[0]}px,${bx[1]}px)`; pris.push(bx); }
-      }
-      // Graduation : un pas qui laisse au moins 38 px entre deux années
-      axe.replaceChildren(s('line', { class: 'axe', x1: AX, x2: AX, y1: 0, y2: h }));
-      const pxAn = (h - 2 * PAD) / span, pas = [1, 2, 5, 10, 20, 25, 50, 100].find(p => p * pxAn >= 38) || 200;
-      for (let an = Math.ceil(vue[0] / pas) * pas; an <= vue[1]; an += pas) {
-        const yy = y(an);
-        axe.append(s('line', { class: 'tic', x1: AX - 5, x2: AX, y1: yy, y2: yy }));
-        const t = s('text', { class: 'an', x: AX - 9, y: yy + 4, 'text-anchor': 'end' }); t.textContent = an; axe.append(t);
-        pris.push([0, yy - 9, AX - 4, yy + 7]);
-      }
-      // Années des choix de réponse : une pastille dans la marge (la graduation proche s'efface)
-      for (const m of marques) {
-        const y0 = y(m.a[0]), y1 = y(m.a[m.a.length - 1] + 1);
-        if (m.a.length > 1) axe.append(s('rect', { class: 'plage ' + m.cls, x: AX - 3, width: 6, y: y0, height: Math.max(4, y1 - y0), rx: 3 }));
-        const yc = m.a.length > 1 ? y0 : (y0 + y1) / 2;
-        for (const t of [...axe.querySelectorAll('.an')]) if (Math.abs(+t.getAttribute('y') - 4 - yc) < 16) t.remove();
-        const lab = m.a.length > 1 ? `${m.a[0]}–${String(m.a[m.a.length - 1]).slice(2)}` : String(m.a[0]);
-        const g = s('g', { class: 'pastille ' + m.cls, transform: `translate(${AX - 6} ${yc})` });
-        const t = s('text', { x: -6, y: 4, 'text-anchor': 'end' }); t.textContent = lab;
-        g.append(s('rect', { x: -(lab.length * 7.6 + 12), y: -10, width: lab.length * 7.6 + 12, height: 20, rx: 10 }), t);
-        axe.append(g);
-      }
-      // Événements : les plus importants d'abord ; un nom qui ne trouve pas de place près de sa date n'est pas affiché
-      const vus = items.filter(it => !cat || it.ev.c === cat || it.m || it === choisi);
-      for (const it of items) {
-        const on = vus.includes(it), yy = yEv(it.ev);
-        it.pt.style.display = on && yy > -20 && yy < h + 20 ? '' : 'none';
-        if (it.ev.fin) { const y1 = y(it.ev.fin + 1); it.pt.setAttribute('y', y(it.ev.an)); it.pt.setAttribute('height', Math.max(5, y1 - y(it.ev.an))); }
-        else it.pt.setAttribute('cy', yy);
-        it.pt.classList.toggle('bon', it.m?.cls === 'bon'); it.pt.classList.toggle('faux', it.m?.cls === 'faux'); it.pt.classList.toggle('choisi', it === choisi);
-        it.b.hidden = true; it.trait.setAttribute('d', '');
-      }
-      const ordre = vus.filter(it => { const yy = yEv(it.ev); return yy > -40 && yy < h + 40; }).sort((a, b) => rang(a) - rang(b) || a.ev.an - b.ev.an);
-      const places = []; // [y du nom, date] : les noms restent dans l'ordre des dates
-      for (const it of ordre) {
-        const yy = it.ev.fin ? y(it.ev.an) + 6 : yEv(it.ev), x = AX + (it.ev.fin ? 18 : 14);
-        // Assez zoomé (8 px par an au moins) : avec la page si elle tient, sinon sans
-        let place = null, bh = 0;
-        for (const [complet, [bw, h1]] of (k >= 8 ? [[true, tailles.get(it.b)[1]], [false, tailles.get(it.b)[0]]] : [[false, tailles.get(it.b)[0]]])) {
-        bh = h1;
-        for (const d of [0, -8, 8, -16, 16, -24, 24, -34, 34, -46, 46]) {
-          const yc = Math.min(Math.max(yy + d, bh / 2 + 1), h - bh / 2 - 1), bx = [x - 2, yc - bh / 2, x + bw + 2, yc + bh / 2];
-          if (Math.abs(yc - yy) > 50 || places.some(([py, pt]) => pt !== it.ev.t0 && (py < yc) !== (pt < it.ev.t0))) continue;
-          if (libreIci(bx)) { place = [yc, bx, complet]; break; }
+    const lignes = new Map(); // événement → <li>
+    function rendre() {
+      const plafond = (libre ? innerHeight : bloc.clientHeight || 300) / 4;
+      const vus = evs.filter(e => e.seule || !cat || e.c === cat);
+      const kids = [];
+      let prec = null, per = null;
+      for (const e of vus) {
+        if (prec) {
+          const n = e.an - prec.an, h = ecart(e.t0 - prec.t0, plafond);
+          if (h) kids.push(Object.assign(el('li', 'fl-gap', n >= 10 ? `${n} ans` : ''), { style: `height:${h}px` }));
         }
-        if (place) break;
-        }
-        if (!place) continue;
-        const [yc, bx] = place;
-        pris.push(bx); places.push([yc, it.ev.t0]);
-        it.b.classList.toggle('complet', place[2]);
-        it.b.hidden = false; it.b.style.transform = `translate(${x}px,${yc - bh / 2}px)`;
-        it.b.classList.toggle('bon', it.m?.cls === 'bon'); it.b.classList.toggle('faux', it.m?.cls === 'faux'); it.b.classList.toggle('choisi', it === choisi);
-        if (Math.abs(yc - yy) > 3) it.trait.setAttribute('d', `M${AX + (it.ev.fin ? 10 : 5)} ${yy}C${x - 6} ${yy} ${AX + 6} ${yc} ${x - 3} ${yc}`);
+        const p = periodeDe(e.t0);
+        if (p && p !== per) { kids.push(el('li', 'fl-per', p[0], ' ', el('span', '', p[1] < 1600 ? `jusqu’en ${p[2]}` : p[2] > 2025 ? `depuis ${p[1]}` : `${p[1]} – ${p[2]}`))); per = p; }
+        const m = marqueDe(e), [an, precis] = decouper(e.date);
+        const li = el('li', `fl-ev z${e.z}` + (m ? ' ' + m.cls : '') + (e.seule ? ' seule' : '') + (e.ev && e.ev === choisi ? ' choisi' : ''),
+          el('span', 'fl-date', el('b', '', an), precis && el('small', '', precis)),
+          el('span', 'fl-pt'),
+          el('span', 'fl-t', e.t, m && el('span', 'fl-tag', m.txt), e.q && !m && el('small', '', ' · question d’examen')));
+        li.dataset.an = e.an; if (e.fin) li.dataset.fin = e.fin;
+        if (e.ev) lignes.set(e.ev, li);
+        kids.push(li); prec = e;
       }
-      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      liste.replaceChildren(...kids);
+      plages();
     }
-    // La bande fait (MAX − MIN) × k pixels, plus les marges ; la vue [a, b] correspond à un défilement et à un k
-    let dessine = -1;
-    function poser(v) {
-      let [a, b] = v, sp = Math.min(Math.max(b - a, 5), MAX - MIN);
-      const c = Math.min(Math.max((a + b) / 2, MIN + sp / 2), MAX - sp / 2), h = H();
-      k = (h - 2 * PAD) / sp;
-      scene.style.height = h + 'px'; scene.style.marginBottom = -h + 'px';
-      espace.style.height = (MAX - MIN) * k + 2 * PAD + 'px';
-      defil.scrollTop = (c - sp / 2 - MIN) * k;
-      lire(); dessiner();
+    // Les guerres : la ligne s'épaissit de la date de début à la dernière date qu'elles couvrent
+    function plages() {
+      liste.querySelectorAll('.fl-plage').forEach(p => p.remove());
+      const evLis = [...liste.querySelectorAll('.fl-ev')], faites = [];
+      for (const li of evLis) {
+        if (!li.dataset.fin) continue;
+        const fin = +li.dataset.fin, i = evLis.indexOf(li);
+        let der = li;
+        for (const x of evLis.slice(i + 1)) { if (+x.dataset.an <= fin) der = x; else break; }
+        const pt = li.querySelector('.fl-pt'), ptDer = der.querySelector('.fl-pt'), haut = pt.offsetTop + pt.offsetHeight / 2; // le point est placé par rapport à la liste
+        const bas = der === li ? haut + 18 : ptDer.offsetTop + ptDer.offsetHeight / 2;
+        const p = el('i', 'fl-plage' + (li.classList.contains('bon') ? ' bon' : li.classList.contains('faux') ? ' faux' : ''));
+        const h = Math.max(18, bas - haut), couloir = faites.filter(([a, b]) => a < haut + h && haut < b).length; // deux périodes qui se recouvrent : côte à côte
+        p.style.top = haut + 'px'; p.style.height = h + 'px'; if (couloir) p.style.marginLeft = 9 * couloir + 'px';
+        faites.push([haut, haut + h]); liste.append(p);
+      }
     }
-    const lire = () => { vue = [MIN + defil.scrollTop / k, MIN + defil.scrollTop / k + (H() - 2 * PAD) / k]; };
-    defil.addEventListener('scroll', () => { if (Math.abs(defil.scrollTop - dessine) < .5) return; lire(); dessiner(); }, { passive: true });
-    // De la vue a à la vue z : l'étendue suit une échelle logarithmique, le centre une ligne droite
-    const etape = (a, z, f) => {
-      const sp = Math.exp(Math.log(a[1] - a[0]) + (Math.log(z[1] - z[0]) - Math.log(a[1] - a[0])) * f), c = (a[0] + a[1]) / 2 + ((z[0] + z[1]) / 2 - (a[0] + a[1]) / 2) * f;
-      return [c - sp / 2, c + sp / 2];
-    };
-    const doux = f => (1 - Math.cos(Math.PI * f)) / 2;
-    function aller(cible, duree = 450) {
-      cancelAnimationFrame(anim);
-      if (calme() || !duree) return poser(cible);
-      const de = [...vue], t0 = performance.now();
-      const pas = now => { const t = Math.min(1, (now - t0) / duree); poser(etape(de, cible, doux(t))); if (t < 1) anim = requestAnimationFrame(pas); };
-      anim = requestAnimationFrame(pas);
-    }
-    // Comme sur la carte : on dézoome jusqu'à voir le départ et l'arrivée, puis on zoome sur l'arrivée
-    function voler(cible) {
-      cancelAnimationFrame(anim);
-      if (calme()) return poser(cible);
-      const de = [...vue], m = Math.max(de[1] - de[0], cible[1] - cible[0]) * .04;
-      const haut = [Math.min(de[0], cible[0]) - m, Math.max(de[1], cible[1]) + m];
-      const L1 = Math.log((haut[1] - haut[0]) / (de[1] - de[0])), L2 = Math.log((haut[1] - haut[0]) / (cible[1] - cible[0]));
-      const d1 = L1 > .05 ? Math.min(1000, Math.max(350, L1 * 450)) : 0, d2 = Math.min(1200, Math.max(450, L2 * 450)), pause = L1 > .3 && L2 > .3 ? 250 : 0;
-      const t0 = performance.now(), fin = d1 + pause + d2;
-      const pas = now => {
-        const t = now - t0;
-        poser(t >= fin ? cible : !d1 ? etape(de, cible, doux(t / fin)) : t < d1 ? etape(de, haut, doux(t / d1)) : t < d1 + pause ? haut : etape(haut, cible, doux((t - d1 - pause) / d2)));
-        if (t < fin) anim = requestAnimationFrame(pas);
-      };
-      anim = requestAnimationFrame(pas);
-    }
-    const autour = (a0, a1, min = 24) => { const sp = Math.max(min, (a1 - a0 + 1) * 1.6), c = (a0 + a1 + 1) / 2; return [c - sp / 2, c + sp / 2]; };
-    const zoomer = (f, c = (vue[0] + vue[1]) / 2) => [c - (c - vue[0]) * f, c + (vue[1] - c) * f];
-
-    // Une date choisie ailleurs (jours de l'année, liste) : on y va et on la met en valeur
-    function choisir(ev, voir = false) {
-      choisi = items.find(it => it.ev === ev) || null;
-      if (choisi && voir) { puces.querySelectorAll('.cb[aria-pressed]').forEach(x => x.removeAttribute('aria-pressed')); voler(autour(ev.an, ev.fin || ev.an, 16)); } else dessiner();
+    // Après une question : la liste défile (sans animation) jusqu'aux réponses, les deux visibles si possible
+    function viser() {
+      const ls = [...liste.querySelectorAll('.fl-ev.bon, .fl-ev.faux')];
+      if (!ls.length) return;
+      const haut = Math.min(...ls.map(l => l.offsetTop)), bas = Math.max(...ls.map(l => l.offsetTop + l.offsetHeight)), h = bloc.clientHeight;
+      bloc.scrollTop = bas - haut < h - 40 ? (haut + bas) / 2 - h / 2 : liste.querySelector('.fl-ev.bon').offsetTop - h / 3;
     }
 
-    // Boutons : zoom, époques ; plein écran
-    const b = (txt, f, label) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'cb'; e.textContent = txt; if (label) e.setAttribute('aria-label', label); e.onclick = f; return e; };
-    // Une rangée : ⤢ + − toujours visibles, puis les époques, qui défilent de côté
-    const rangee = document.createElement('div'); rangee.className = 'frise-rangee';
-    const puces = document.createElement('div'); puces.className = 'puces defile';
-    const puce = (txt, f) => { const e = b(txt, () => { puces.querySelectorAll('.cb[aria-pressed]').forEach(x => x.removeAttribute('aria-pressed')); e.setAttribute('aria-pressed', 'true'); f(); }); return e; };
-    if (focus) {
-      const tous = marques.filter(m => m.cls !== 'autre').flatMap(m => m.a);
-      puces.append(puce('Les réponses', () => voler(autour(Math.min(...tous), Math.max(...tous)))));
-    }
-    for (const [n, v] of VUES) puces.append(puce(n, () => voler(v)));
-    const fermer = e => { if (e.key === 'Escape') basculer(); };
-    const basculer = () => {
-      const plein = bloc.classList.toggle('plein');
-      grand.textContent = plein ? '✕' : '⤢'; grand.setAttribute('aria-label', plein ? 'Fermer la frise' : 'Agrandir la frise');
-      document.body.classList.toggle('carte-ouverte', plein);
-      plein ? addEventListener('keydown', fermer) : removeEventListener('keydown', fermer);
-    };
-    const grand = b('⤢', basculer, 'Agrandir la frise');
-    rangee.append(grand, b('+', () => aller(zoomer(.5)), 'Zoomer'), b('−', () => aller(zoomer(2)), 'Dézoomer'), puces);
-    bloc.append(plan, rangee);
-
-    // Gestes. Glisser : le défilement du navigateur (seulement sur la page Frise ou en plein écran ; ailleurs, la page défile).
-    // Pincer : on change l'échelle en gardant l'année qui est entre les doigts. Ctrl + molette (pincer sur un pavé tactile) : pareil.
-    {
-      const arreter = () => cancelAnimationFrame(anim);
-      defil.addEventListener('wheel', e => {
-        arreter();
-        if (!e.ctrlKey) return;
-        e.preventDefault();
-        const c = vue[0] + (e.clientY - defil.getBoundingClientRect().top - PAD) / k;
-        poser(zoomer(Math.exp(e.deltaY * .01), c));
-      }, { passive: false });
-      let pince = null;
-      const ys = e => [e.touches[0].clientY, e.touches[1].clientY];
-      defil.addEventListener('touchstart', e => {
-        arreter();
-        if (e.touches.length !== 2) return;
-        const [a, c] = ys(e), top = defil.getBoundingClientRect().top + PAD;
-        pince = { d: Math.max(30, Math.abs(a - c)), an: vue[0] + ((a + c) / 2 - top) / k, sp: vue[1] - vue[0], top };
-      }, { passive: true });
-      defil.addEventListener('touchmove', e => {
-        if (!pince || e.touches.length !== 2) return;
-        if (e.cancelable) e.preventDefault();
-        const [a, c] = ys(e), sp = pince.sp * pince.d / Math.max(30, Math.abs(a - c)), m = (a + c) / 2 - pince.top;
-        const debut = pince.an - m * sp / (H() - 2 * PAD); poser([debut, debut + sp]);
-      }, { passive: false });
-      defil.addEventListener('touchend', e => { if (e.touches.length < 2) pince = null; });
-    }
-
-    // Première vue. Avec une question : on part de toute la frise et on zoome sur les réponses
-    requestAnimationFrame(() => {
-      poser(vue);
-      if (focus) { const tous = marques.filter(m => m.cls !== 'autre').flatMap(m => m.a); const aller = () => voler(autour(Math.min(...tous), Math.max(...tous))); calme() ? aller() : setTimeout(aller, 400); }
-      else if (quand) poser(quand);
-    });
-    new ResizeObserver(() => { tailles = null; largeurMesuree = 0; if (plan.isConnected) poser(vue); }).observe(defil);
-    bloc.filtrer = c => { cat = c; if (choisi && c && choisi.ev.c !== c) choisir(null); else dessiner(); };
-    bloc.montrer = ev => choisir(ev, true);
-    bloc.aller = v => voler(v);
+    requestAnimationFrame(() => { rendre(); if (focus) viser(); });
+    let largeur = 0;
+    new ResizeObserver(() => { if (!bloc.isConnected || bloc.clientWidth === largeur) return; largeur = bloc.clientWidth; plages(); }).observe(liste);
+    bloc.filtrer = c => { cat = c; rendre(); };
+    // Une date choisie ailleurs (jours de l'année) : mise en valeur, et la page défile jusqu'à elle
+    bloc.montrer = ev => { choisi = ev; rendre(); lignes.get(ev)?.scrollIntoView({ block: 'center', behavior: calme() ? 'auto' : 'smooth' }); };
     return bloc;
   }
   return { pour, creer };

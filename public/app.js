@@ -85,7 +85,7 @@ function parTheme() {
     h('div', { class: 'carte themes' }, THEMES.map(([nom], i) => {
       const qs = QS.filter(q => q.th === i), c = { su: 0, juste: 0, revoir: 0 };
       for (const q of qs) { const p = S.prog[q.id]; if (p) c[aRevoir(q) ? 'revoir' : p.s]++; }
-      return h('button', { class: 'theme', type: 'button', onclick: () => demarrer(prioriser(qs).slice(0, 10)) },
+      return h('button', { class: 'theme', type: 'button', onclick: () => demarrer(prioriser(qs, 10)) },
         h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)),
         h('span', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / qs.length}%` }))));
     })),
@@ -98,8 +98,8 @@ function accueil() {
     h('header', { class: 'hero' }, h('img', { src: 'logo.svg', alt: '', width: '85', height: '110' }), h('div', {}, h('h1', {}, 'Examen Civique'), h('p', {}, 'Entraînement non officiel pour la naturalisation'))),
     ses && !S.exam ? mode('Reprendre la séance', `Encore ${ses.file.length} question${ses.file.length > 1 ? 's' : ''}`, () => aller('entrainement/session'), 'fort') :
     S.exam ? mode('Reprendre l’examen blanc', `Temps restant : ${mmss(S.exam.fin - (S.exam.pause || Date.now()))}`, () => aller('examen/passer'), 'fort')
-      : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev).slice(0, 20)), 'fort')
-        : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS).slice(0, 10)), 'fort'),
+      : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort')
+        : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS, 10)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
     mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
     mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
@@ -148,7 +148,7 @@ function reglages() {
     const r = QS.filter(q => o.themes.includes(q.th) && (o.sit || !q.sit) && aRevoir(q)).length;
     nRev.textContent = r ? ` (${r})` : '';
     const n = selection().length;
-    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => demarrer(prioriser(selection()).slice(0, +o.nb)), 'main')
+    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => demarrer(prioriser(selection(), +o.nb)), 'main')
       : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
   }
   page(h('h1', {}, 'Entraînement'),
@@ -161,9 +161,14 @@ function reglages() {
   compte();
 }
 const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || aRevoir(q)));
-function prioriser(qs) { // erreurs, puis marquées « À revoir », nouvelles, justes, acquises (les plus anciennes d'abord)
-  const rang = { faux: 0, choix: 1, juste: 3, su: 4 };
-  return melange(qs).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return (p ? rang[p.s] : 2) - (r ? rang[r.s] : 2) || (p && r ? p.d - r.d : 0); });
+function prioriser(qs, n) { // surtout des nouvelles ; un tiers environ d'erreurs et de « À revoir », réparties dans la séance, pas au début
+  const rang = { faux: 0, choix: 1, juste: 3, su: 4 }, ordre = l => melange(l).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return rang[p.s] - rang[r.s] || p.d - r.d; });
+  const rev = ordre(qs.filter(aRevoir)), neuves = melange(qs.filter(q => !S.prog[q.id])), vues = ordre(qs.filter(q => S.prog[q.id] && !aRevoir(q)));
+  n = Math.min(n, qs.length);
+  const nr = Math.min(rev.length, Math.max(Math.ceil(n / 3), n - neuves.length)); // plus de « À revoir » s'il ne reste pas assez de nouvelles
+  const base = [...neuves, ...vues].slice(0, n - nr), file = [...base];
+  rev.slice(0, nr).forEach((q, k) => file.splice(Math.round((k + 1) * base.length / (nr + 1)) + k, 0, q)); // jamais en tête quand il y a des nouvelles
+  return file;
 }
 function session() {
   if (!ses) return aller('entrainement');

@@ -24,6 +24,11 @@ try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) {
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...S, ses: ses && { ...ses, file: ses.file.map(q => q.id), r2: [...ses.r2] } })); } catch { } };
 FETE.regler(() => ({ on: S.opt.ambiance === 'ludique', son: S.opt.son }));
+// « Réduire les mouvements » : la carte et la frise changent de vue d'un coup, sans glisser. Par défaut, le réglage du téléphone.
+const mouvementsSysteme = matchMedia('(prefers-reduced-motion: reduce)');
+const calme = () => S.opt.calme ?? mouvementsSysteme.matches;
+const appliquerCalme = () => document.documentElement.classList.toggle('calme', calme());
+appliquerCalme(); mouvementsSysteme.addEventListener?.('change', appliquerCalme);
 // su = « Je la savais » ; juste = bonne réponse, sans avis ; choix = juste mais marquée « À revoir » ; faux = erreur
 const aRevoir = q => ['faux', 'choix'].includes(S.prog[q.id]?.s);
 function noter(q, juste, su) { // su : true, false ou null (pas d'avis)
@@ -56,6 +61,8 @@ const page = (...k) => { document.body.classList.remove('jeu'); app.replaceChild
 const pageJeu = (...k) => { page(...k); document.body.classList.add('jeu'); }; // sans la barre de navigation
 const note = (q, o) => o !== q.a && q.no[o] && h('span', { class: 'onote' }, q.no[o]); // ce que désigne vraiment une mauvaise réponse
 const ref = q => q.p ? `Livret du citoyen, p. ${q.p}` : 'Hors livret';
+// Après une réponse : la carte si la question porte sur un lieu, la frise si la réponse est une année
+const illustration = (q, choix) => { const l = CarteVue.pour(q), d = !l && FriseVue.pour(q); return l ? CarteVue.creer({ focus: l, choix }) : d ? FriseVue.creer({ focus: d, choix }) : null; };
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ── Accueil ─────────────────────────────────────────────
@@ -86,6 +93,7 @@ function accueil() {
         : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS).slice(0, 10)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
     mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
+    mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
@@ -111,6 +119,8 @@ function preferences() {
   return h('section', {}, h('h2', {}, 'Préférences'), h('div', { class: 'carte prefs' },
     h('label', { class: 'ligne' }, h('span', {}, 'Répondre à voix haute d’abord'),
       h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: o.voix, onchange: e => { o.voix = e.target.checked; sauver(); } })),
+    h('label', { class: 'ligne' }, h('span', {}, 'Réduire les mouvements', h('span', { class: 'small soft bloc' }, 'La carte et la frise changent de vue sans glisser')),
+      h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: calme(), onchange: e => { o.calme = e.target.checked; sauver(); appliquerCalme(); } })),
     h('div', { class: 'ligne' }, h('span', { id: 'l-amb' }, 'Ambiance'), h('div', { class: 'amb' },
       h('div', { class: 'seg petit', role: 'radiogroup', 'aria-labelledby': 'l-amb' }, [['sobre', 'Sobre'], ['ludique', 'Ludique']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'ambiance', value: v, checked: o.ambiance === v, onchange: e => {
         o.ambiance = v; sauver(); majSon();
@@ -170,14 +180,14 @@ function session() {
       bs.forEach((b, i) => { b.disabled = true; const n = note(q, opts[i]); if (n) b.firstChild.append(n); if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
       const serie = FETE.on() && juste && ses.serie >= 3 && h('p', { class: 'serie' }, `${ses.serie} bonnes réponses d’affilée`);
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
-      const lieux = CarteVue.pour(q), plan = lieux && CarteVue.creer({ focus: lieux, choix: o });
+      const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => { FETE.jouer('savais'); suite(true, true); }, 'main')));
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
       if (juste) { FETE.jouer(ses.serie % 5 ? 'juste' : 'serie'); FETE.pop(bs[opts.indexOf(q.a)]); FETE.eclat(bs[opts.indexOf(q.a)], ses.serie % 5 ? 16 : 32); FETE.pop(serie); }
       else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }
       if (plan) fb.after(plan);
-      suites.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      suites.scrollIntoView({ block: 'nearest', behavior: calme() ? 'auto' : 'smooth' });
     }
   };
   pageJeu(entete, h('p', { class: 'tag' }, THEMES[q.th][0] + (q.sit ? ' · Mise en situation' : '')), h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), zone);
@@ -227,7 +237,7 @@ function correction(X) {
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t),
     h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o, note(q, o)), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
     h('div', { class: 'fb ' + e, role: 'status' }, h('p', {}, h('b', {}, { ok: 'C’est juste.', ko: 'Ce n’est pas la bonne réponse.', n: 'Vous n’avez pas choisi de réponse.' }[e])), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q))),
-    CarteVue.pour(q) && CarteVue.creer({ focus: CarteVue.pour(q), choix: it.r }),
+    illustration(q, it.r),
     btn(X.file.length ? 'Question suivante' : 'Voir le résultat', suite, 'main'));
   if (frais && e === 'ok') { FETE.jouer('juste'); FETE.pop(app.querySelector('.opt.good')); FETE.eclat(app.querySelector('.opt.good')); }
   else if (frais && e === 'ko') { FETE.jouer('faux'); FETE.secouer(app.querySelector('.opt.bad')); }
@@ -307,10 +317,37 @@ function carte() {
   ];
   page(h('h1', {}, 'Carte'), h('p', { class: 'small soft' }, 'Seulement ce que demandent les questions. Glissez pour vous déplacer, pincez pour zoomer.'), grande,
     h('h2', {}, 'L’outre-mer d’un coup d’œil'),
-    h('div', { class: 'atlas' }, ZONES.map(([vue, titre, ou, terrs]) => h('button', { class: 'zone', type: 'button', onclick: () => { grande.aller(vue); grande.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+    h('div', { class: 'atlas' }, ZONES.map(([vue, titre, ou, terrs]) => h('button', { class: 'zone', type: 'button', onclick: () => { grande.aller(vue); grande.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'center' }); } },
       CarteVue.creer({ vue, mini: true, noms: terrs.length > 1 }), h('b', {}, titre), h('span', { class: 'small soft' }, ou),
       h('span', { class: 'terrs' }, terrs.map(([n, s]) => h('span', {}, h('i', { class: s }), n)))))),
     h('p', { class: 'legende-carte' }, h('span', {}, h('i', { class: 'drom' }), 'Département et région d’outre-mer'), h('span', {}, h('i', { class: 'com' }), 'Collectivité (la Nouvelle-Calédonie a un statut particulier)')));
+}
+
+// ── Frise ───────────────────────────────────────────────
+function frise() {
+  const F = window.FRISE, grande = FriseVue.creer({ libre: true });
+  let cat = null;
+  const liste = h('tbody', {}), nb = h('span', {});
+  const remplir = () => {
+    const evs = F.E.filter(e => !cat || e.c === cat);
+    nb.textContent = `(${evs.length})`;
+    liste.replaceChildren(...evs.map(e => h('tr', {}, h('td', {}, h('button', { class: 'lien', type: 'button', onclick: () => voir(e) }, h('b', {}, e.date), ' ', e.t)),
+      h('td', { class: 'small soft' }, e.p ? 'p. ' + e.p : 'hors livret'))));
+  };
+  const voir = e => { grande.montrer(e); grande.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }); };
+  const filtres = h('div', { class: 'seg-puces', role: 'group', 'aria-label': 'Catégorie' }, [[null, 'Tout'], ...Object.entries(F.CATS)].map(([c, t]) =>
+    h('button', { type: 'button', class: 'cb', 'aria-pressed': String(c === cat), onclick: e => {
+      cat = c; filtres.querySelectorAll('.cb').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); grande.filtrer(c); remplir();
+    } }, t)));
+  remplir();
+  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Les dates du Livret du citoyen. Touchez une date pour la voir en détail ; glissez pour vous déplacer, pincez pour zoomer.'),
+    filtres, grande,
+    h('h2', {}, 'Les jours de l’année'),
+    h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, p, an, c]) => {
+      const e = F.E.find(x => x.an === an && x.c === c);
+      return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date} · p. ${p}`)));
+    })),
+    h('details', { class: 'carte' }, h('summary', {}, 'Liste des dates\u00a0', nb), h('table', { class: 'dates' }, liste)));
 }
 
 // ── À propos ────────────────────────────────────────────
@@ -337,7 +374,7 @@ function infos() {
 }
 
 // ── Navigation ──────────────────────────────────────────
-const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'infos': infos };
+const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'frise': frise, 'infos': infos };
 function rendre() {
   const r = location.hash.slice(2).split('/')[0];
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#/' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

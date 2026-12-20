@@ -3,7 +3,7 @@
 const CarteVue = (() => {
   const C = window.CARTE, NS = 'http://www.w3.org/2000/svg';
   const s = (tag, at = {}, ...k) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) if (v != null) e.setAttribute(a, v); e.append(...k); return e; };
-  const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calme = () => document.documentElement.classList.contains('calme'); // réglé par app.js
 
   // ── Lien entre les questions et la carte ──────────────
   const parNom = {};

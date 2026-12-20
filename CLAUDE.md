@@ -15,7 +15,7 @@ Commit and push directly on `main`, with the email `github@jtheory.com` (`git co
 
 ## Content
 
-Questions are in `public/questions.js` and `public/scenarios.js`; run `node scripts/verifier-questions.js` after editing them. Mark facts not found in the Livret du citoyen as « hors livret ».
+Questions are in `public/questions.js` and `public/scenarios.js`; run `node scripts/verifier-questions.js` after editing them. The timeline's dates are in `public/frise.js`, each with its livret page. Mark facts not found in the Livret du citoyen as « hors livret ».
 
 Don't publish study material that isn't in the exam. A note, an explanation or a fact goes into the app only if the Livret du citoyen, the official question list or the Manuel du candidat covers it (all in `sources/`). This applies to the notes on wrong answers too, and to the places on the map.
 

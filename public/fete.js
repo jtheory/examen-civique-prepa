@@ -4,7 +4,7 @@
 const FETE = (() => {
   let reglage = () => ({ on: false, son: false });
   const on = () => reglage().on;
-  const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calme = () => document.documentElement.classList.contains('calme'); // réglé par app.js
 
   // ── Sons ──────────────────────────────────────────────
   let ctx = null, sortie = null;

@@ -18,9 +18,11 @@ const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 // ── Sauvegarde locale ───────────────────────────────────
 const CLE = 'examen-civique-1';
 const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true, ambiance: 'sobre', son: true } };
-try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) { Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; S.v = v.v; } else S.v = 2; } catch { }
+let ses = null; // séance d'entraînement en cours, gardée elle aussi : le téléphone peut recharger l'appli à tout moment
+try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) {
+  if (v.ses?.file.every(id => parId[id])) ses = { ...v.ses, file: v.ses.file.map(id => parId[id]), r2: new Set(v.ses.r2) }; Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; S.v = v.v; } else S.v = 2; } catch { }
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch { } };
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...S, ses: ses && { ...ses, file: ses.file.map(q => q.id), r2: [...ses.r2] } })); } catch { } };
 FETE.regler(() => ({ on: S.opt.ambiance === 'ludique', son: S.opt.son }));
 // su = « Je la savais » ; juste = bonne réponse, sans avis ; choix = juste mais marquée « À revoir » ; faux = erreur
 const aRevoir = q => ['faux', 'choix'].includes(S.prog[q.id]?.s);
@@ -61,7 +63,7 @@ let installer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if (!location.hash.slice(2)) rendre(); });
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
-const demarrer = file => { ses = { file, fait: 0, r: { su: 0, juste: 0, revoir: 0 } }; aller('entrainement/session'); };
+const demarrer = file => { ses = { file, fait: 0, r: { su: 0, juste: 0, revoir: 0 }, r2: new Set() }; sauver(); aller('entrainement/session'); };
 function parTheme() {
   return h('section', {}, h('h2', {}, 'S’entraîner par thème'),
     h('div', { class: 'carte themes' }, THEMES.map(([nom], i) => {
@@ -78,6 +80,7 @@ function accueil() {
   const mode = (titre, texte, f, cls = '') => h('button', { class: 'mode ' + cls, type: 'button', onclick: f }, h('strong', {}, titre), h('span', {}, texte));
   page(
     h('header', { class: 'hero' }, h('img', { src: 'logo.svg', alt: '', width: '85', height: '110' }), h('div', {}, h('h1', {}, 'Examen Civique'), h('p', {}, 'Entraînement non officiel pour la naturalisation'))),
+    ses && !S.exam ? mode('Reprendre la séance', `Encore ${ses.file.length} question${ses.file.length > 1 ? 's' : ''}`, () => aller('entrainement/session'), 'fort') :
     S.exam ? mode('Reprendre l’examen blanc', `Temps restant : ${mmss(S.exam.fin - (S.exam.pause || Date.now()))}`, () => aller('examen/passer'), 'fort')
       : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev).slice(0, 20)), 'fort')
         : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS).slice(0, 10)), 'fort'),
@@ -106,7 +109,6 @@ function ambiance() {
 }
 
 // ── Entraînement ────────────────────────────────────────
-let ses = null;
 function reglages() {
   const o = S.opt, maj = () => { sauver(); compte(); };
   const bas = h('div', {});
@@ -139,12 +141,13 @@ function session() {
   if (!ses.file.length) return finSession();
   const q = ses.file[0], opts = choixDe(q);
   const zone = h('div', { 'aria-live': 'polite' });
-  const entete = h('div', { class: 'bar' }, fermer('Terminer la séance', () => { ses.fait ? finSession() : aller(''); }), h('div', { class: 'stats', 'aria-hidden': 'true' }, h('i', { class: 's-juste', style: `width:${100 * ses.fait / (ses.fait + ses.file.length)}%` })), h('span', { class: 'small' }, `Encore ${ses.file.length}`));
+  const entete = h('div', { class: 'bar' }, fermer('Terminer la séance', () => { if (ses.fait) finSession(); else { ses = null; sauver(); aller(''); } }), h('div', { class: 'stats', 'aria-hidden': 'true' }, h('i', { class: 's-juste', style: `width:${100 * ses.fait / (ses.fait + ses.file.length)}%` })), h('span', { class: 'small' }, `Encore ${ses.file.length}`));
   const suite = (juste, su) => {
     noter(q, juste, su); sauver();
-    if (!ses.r2?.has(q.id)) { (ses.r2 ||= new Set()).add(q.id); ses.fait++; ses.r[aRevoir(q) ? 'revoir' : S.prog[q.id].s]++; }
+    if (!ses.r2.has(q.id)) { ses.r2.add(q.id); ses.fait++; ses.r[aRevoir(q) ? 'revoir' : S.prog[q.id].s]++; }
     ses.file.shift();
     if (!juste) ses.file.splice(Math.min(5, ses.file.length), 0, q); // revient un peu plus tard
+    sauver();
     session();
   };
   const montrer = () => {
@@ -171,7 +174,7 @@ function session() {
 }
 function finSession() {
   const { r, fait } = ses;
-  ses = null;
+  ses = null; sauver();
   const ligne = (t, n) => h('tr', {}, h('td', {}, t), h('td', {}, String(n)));
   const parfait = FETE.on() && fait >= 3 && !r.revoir;
   page(h('h1', {}, 'Séance terminée'), parfait && h('p', { class: 'bravo' }, 'Sans faute !'), h('p', {}, fait > 1 ? `${fait} questions travaillées, résultat au premier essai :` : 'Une question travaillée :'),

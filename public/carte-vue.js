@@ -154,9 +154,17 @@ const CarteVue = (() => {
     }
     // Vol d'un lieu à un autre : on dézoome jusqu'à voir à la fois le départ et l'arrivée, puis on zoome sur l'arrivée.
     // Lent (2,5 s au plus pour un long trajet) : on doit voir où l'on arrive dans le monde.
-    function voler(cible) {
+    function voler(cible, direct = false) { // direct : zoom simple du départ vers l'arrivée, sans dézoom
       cancelAnimationFrame(anim);
       if (calme()) return poser(cible);
+      if (direct) {
+        const de = vb, doux = f => (1 - Math.cos(Math.PI * f)) / 2, t0 = performance.now(), fin = Math.min(2000, Math.max(700, Math.abs(Math.log(de[2] / cible[2])) * 450));
+        const pas = now => { const t = now - t0; poser(t >= fin ? cible : (([a, z, f]) => {
+          const w = Math.exp(Math.log(a[2]) + (Math.log(z[2]) - Math.log(a[2])) * f), h = w * z[3] / z[2];
+          const cx = a[0] + a[2] / 2 + (z[0] + z[2] / 2 - a[0] - a[2] / 2) * f, cy = a[1] + a[3] / 2 + (z[1] + z[3] / 2 - a[1] - a[3] / 2) * f;
+          return [cx - w / 2, cy - h / 2, w, h]; })([de, cible, doux(t / fin)])); if (t < fin) anim = requestAnimationFrame(pas); };
+        return void (anim = requestAnimationFrame(pas));
+      }
       const de = vb, boite = v => [v[0], v[1], v[0] + v[2], v[1] + v[3]];
       const haut = cadrer(union([boite(de), boite(cible)]), .04, 0); // la vue qui montre les deux
       const L1 = Math.log(haut[2] / de[2]), L2 = Math.log(haut[2] / cible[2]); // dézoom puis zoom (échelle logarithmique)
@@ -244,9 +252,15 @@ const CarteVue = (() => {
     }
 
     // Première vue, une fois la carte dans la page (il faut ses dimensions)
-    // Avec une question : on part de la vue d'ensemble et on zoome sur la réponse, pour voir où elle se situe
     const cadreDe = nom => cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[nom][1]), .04, 0);
-    const premiere = () => { if (!focus) return poser(cadreDe(vue || 'metropole')); poser(cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[parent][1]), 0, 0)); setTimeout(() => voler(ici()), 400); };
+    // Avec une question : la vue de contexte (la France, ou le monde pour l'outre-mer), puis un simple zoom sur la réponse.
+    // Si la réponse occupe déjà presque toute la vue de contexte (les Alpes dans la France), on montre directement la réponse.
+    const premiere = () => {
+      if (!focus) return poser(cadreDe(vue || 'metropole'));
+      const ctx = cadreDe(parent), but = ici();
+      if (but[2] > ctx[2] * .6) return poser(but);
+      poser(ctx); setTimeout(() => voler(but, true), 400);
+    };
     requestAnimationFrame(() => { poser(vb); premiere(); });
     new ResizeObserver(() => poser(vb)).observe(svg);
     tout.aller = versVue;

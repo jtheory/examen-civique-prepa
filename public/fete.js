@@ -31,6 +31,33 @@ const FETE = (() => {
     o.connect(g).connect(sortie); o.start(t); o.stop(t + dur + .05);
   }
   const cloche = (f, t0, dur = .5, vol = .14) => { note(f, t0, dur, { vol }); note(f * 2, t0, dur * .6, { vol: vol * .25, type: 'triangle' }); };
+  // Applaudissements : des « mains » qui frappent chacune à son rythme (bruit blanc court, filtré).
+  // force de 0 (32/40 tout juste) à 1 (40/40) : plus de mains, plus fort, plus longtemps.
+  let bruit = null;
+  function applaudir(force = 0) {
+    const a = ctx, k = Math.max(0, Math.min(1, force));
+    if (!bruit) {
+      bruit = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = bruit.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const mains = Math.round(6 + 26 * k), dur = 2.2 + 2.6 * k, vol = .2 + .3 * k, t0 = a.currentTime + .02;
+    const salle = a.createGain(); // montée rapide, tenue, puis la salle se calme
+    salle.gain.setValueAtTime(.0001, t0); salle.gain.exponentialRampToValueAtTime(1, t0 + .35);
+    salle.gain.setValueAtTime(1, t0 + dur * .55); salle.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    salle.connect(sortie);
+    for (let m = 0; m < mains; m++) {
+      const rythme = 3.5 + Math.random() * 2.5, filtre = a.createBiquadFilter();
+      filtre.type = 'bandpass'; filtre.frequency.value = 900 + Math.random() * 1800; filtre.Q.value = .8 + Math.random();
+      filtre.connect(salle);
+      for (let t = Math.random() * .3; t < dur; t += (1 + (Math.random() - .5) * .25) / rythme) {
+        const src = a.createBufferSource(), g = a.createGain(), d = .02 + Math.random() * .03, v = vol * (.6 + Math.random() * .4);
+        src.buffer = bruit;
+        g.gain.setValueAtTime(v, t0 + t); g.gain.exponentialRampToValueAtTime(.0001, t0 + t + d);
+        src.connect(g).connect(filtre); src.start(t0 + t, Math.random() * .9, d + .01);
+      }
+    }
+  }
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19];
   const SONS = {
     juste: () => { cloche(784, 0, .35); cloche(1175, .09, .6); },
@@ -39,6 +66,7 @@ const FETE = (() => {
     tic: i => note(330 * 2 ** (i / 24), 0, .07, { type: 'triangle', vol: .09 }),
     bonus: i => cloche(1047 * 2 ** (GAMME[Math.min(i, GAMME.length - 1)] / 12), 0, .45, .12),
     reussi: () => { [523, 659, 784].forEach((f, i) => cloche(f, i * .1, .35)); [523, 659, 784, 1047].forEach(f => cloche(f, .32, 1.4, .08)); },
+    applaudir,
     fin: () => { cloche(523, 0, .5, .1); cloche(659, .14, .7, .1); },
   };
   const jouer = (nom, ...a) => { if (audio()) SONS[nom](...a); };

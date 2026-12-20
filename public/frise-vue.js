@@ -2,7 +2,8 @@
 // Frise des dates, verticale (lisible sur téléphone) : les années descendent.
 // Le défilement est celui du navigateur (glisser d'un doigt, avec élan, même sur une date) : la frise est une longue bande,
 // et zoomer change sa hauteur (pincer, + et −, ou Ctrl + molette). Le dessin, lui, ne couvre que la partie visible.
-// Rien à toucher dans la frise : zoomer montre plus de détails (la page du livret apparaît sous chaque date quand il y a la place).
+// Rien à toucher dans la frise : zoomer montre plus de détails (« question d'examen » sous les dates concernées, quand il y a la place).
+// Pas de source dans la frise : elle est dans la liste des dates, sous la frise.
 const FriseVue = (() => {
   const F = window.FRISE, NS = 'http://www.w3.org/2000/svg';
   const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) if (v != null) e.setAttribute(a, v); return e; };
@@ -42,12 +43,12 @@ const FriseVue = (() => {
     }
     const marqueDe = an => marques.find(m => an >= m.a[0] && an <= m.a[m.a.length - 1]);
 
-    // Étiquettes : la date et l'événement ; en zoomant, une 2e ligne avec la page du livret
+    // Étiquettes : la date et l'événement ; en zoomant, « question d'examen » en 2e ligne
     const items = F.E.map(ev => {
       const b = document.createElement('span'); b.className = 'ev';
       const d = document.createElement('b'); d.textContent = ev.date;
-      const r = document.createElement('span'); r.className = 'ref'; r.textContent = (ev.p ? 'Livret, p. ' + ev.p : 'Hors livret') + (ev.q ? ' · question d’examen' : '');
-      b.append(d, ' ', ev.t, r);
+      b.append(d, ' ', ev.t);
+      if (ev.q) { const r = document.createElement('span'); r.className = 'ref'; r.textContent = 'Question d’examen'; b.append(r); }
       calque.append(b);
       return { ev, b, pt: null, trait: null, m: marqueDe(ev.an) };
     });

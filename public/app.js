@@ -340,7 +340,7 @@ function frise() {
       cat = c; filtres.querySelectorAll('.cb').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); grande.filtrer(c); remplir();
     } }, t)));
   remplir();
-  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Faites défiler les années ; pincez ou touchez + et − pour zoomer. En zoomant, chaque date montre sa page du livret.'),
+  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Faites défiler les années ; pincez ou touchez + et − pour zoomer. En zoomant, les dates sur lesquelles porte une question sont signalées.'),
     filtres, grande,
     h('h2', {}, 'Les jours de l’année'),
     h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, p, an, c]) => {

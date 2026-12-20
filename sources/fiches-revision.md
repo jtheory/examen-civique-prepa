@@ -157,7 +157,7 @@ _Tiré du Livret du citoyen (mai 2026), page du livret entre parenthèses. « we
 | **1881** : école gratuite | | **1882** : école laïque et obligatoire (43) |
 | **1789** : prise de la Bastille | | **1790** : fête de la Fédération · **1880** : 14 juillet fête nationale (8) |
 | **Contravention** : la moins grave, amende, tribunal de police | **Délit** : vol, fraude… jusqu'à 10 ans, tribunal correctionnel | **Crime** : le plus grave, viol, meurtre… jusqu'à la perpétuité, cour d'assises (32–33) |
-| **Suffrage direct** : on élit soi-même (Président, députés, maire) | | **Suffrage indirect** : des élus élisent (sénateurs) (14) |
+| **Suffrage direct** : on élit soi-même (Président, députés, conseillers municipaux) | | **Suffrage indirect** : des élus élisent (sénateurs) (14) |
 | **Majorité civile** : 18 ans | | **Majorité numérique** : 15 ans (76) |
 | **Athée** : ne croit en aucune religion | | **Agnostique** : sceptique vis-à-vis de la religion (10) |
 | **Agents publics** : neutralité, pas de signe religieux | | **Usagers** du service public : signes religieux autorisés (12–13) |

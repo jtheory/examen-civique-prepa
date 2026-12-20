@@ -56,7 +56,7 @@ _Questions : examen-civique-naturalisation-questions-de-connaissance-20251212.pd
 | 5 | L'inscription sur les listes électorales est : | Une condition obligatoire pour pouvoir voter (sur internet ou à la mairie) | 17 |
 | 6 | Quelle condition est nécessaire pour voter aux élections présidentielles ? | Nationalité française, 18 ans, ne pas être privé de ses droits civiques, être inscrit sur les listes électorales | 17 |
 | 7 | Quelle condition faut-il remplir pour être candidat aux élections municipales ? | Être citoyen français ou ressortissant de l'Union européenne | 19 |
-| 8 | Parmi ces autorités, laquelle est élue ? | Le maire (comme le Président, les parlementaires…) ; le préfet, lui, représente l'État et n'est pas élu | 14, 19 |
+| 8 | Parmi ces autorités, laquelle est élue ? | Le maire (élu au suffrage indirect, par le conseil municipal ; comme le Président, les parlementaires…) ; le préfet, lui, représente l'État et n'est pas élu | 14, 19 |
 | 9 | Quelles sont les fonctions du maire ? | Gérer la commune avec le conseil municipal (écoles primaires, état civil, routes communales…), célébrer les mariages | 19, 73 |
 | 10 | Qui peut se présenter aux élections présidentielles ? | Les citoyens majeurs disposant de leurs droits civils et politiques ayant obtenu 500 parrainages d'élus | 14, 16 |
 | 11 | Une personne, n'ayant pas d'accès à internet, veut s'inscrire sur les listes électorales pour pouvoir voter aux prochaines élections politiques. Où peut-elle s'inscrire ? | À la mairie de son lieu de résidence | 17 |

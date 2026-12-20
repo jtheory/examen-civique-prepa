@@ -331,8 +331,7 @@ function frise() {
   const remplir = () => {
     const evs = F.E.filter(e => !cat || e.c === cat);
     nb.textContent = `(${evs.length})`;
-    liste.replaceChildren(...evs.map(e => h('tr', {}, h('td', {}, h('button', { class: 'lien', type: 'button', onclick: () => voir(e) }, h('b', {}, e.date), ' ', e.t)),
-      h('td', { class: 'small soft' }, e.p ? 'p. ' + e.p : 'hors livret'))));
+    liste.replaceChildren(...evs.map(e => h('tr', {}, h('td', {}, h('button', { class: 'lien', type: 'button', onclick: () => voir(e) }, h('b', {}, e.date), ' ', e.t)))));
   };
   const voir = e => { grande.montrer(e); grande.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }); };
   const filtres = h('div', { class: 'seg-puces', role: 'group', 'aria-label': 'Catégorie' }, [[null, 'Tout'], ...Object.entries(F.CATS)].map(([c, t]) =>
@@ -343,9 +342,9 @@ function frise() {
   page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Faites défiler les années ; pincez ou touchez + et − pour zoomer. En zoomant, les dates sur lesquelles porte une question sont signalées.'),
     filtres, grande,
     h('h2', {}, 'Les jours de l’année'),
-    h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, p, an, c]) => {
+    h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, , an, c]) => {
       const e = F.E.find(x => x.an === an && x.c === c);
-      return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date} · p. ${p}`)));
+      return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date}`)));
     })),
     h('details', { class: 'carte' }, h('summary', {}, 'Liste des dates\u00a0', nb), h('table', { class: 'dates' }, liste)));
   // La frise remplit l'écran jusqu'aux boutons d'époque, juste au-dessus de la barre de navigation

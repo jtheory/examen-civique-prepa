@@ -3,7 +3,7 @@
 // Le défilement est celui du navigateur (glisser d'un doigt, avec élan, même sur une date) : la frise est une longue bande,
 // et zoomer change sa hauteur (pincer, + et −, ou Ctrl + molette). Le dessin, lui, ne couvre que la partie visible.
 // Rien à toucher dans la frise : zoomer montre plus de détails (« question d'examen » sous les dates concernées, quand il y a la place).
-// Pas de source dans la frise : elle est dans la liste des dates, sous la frise.
+// Pas de numéro de page sur la page Frise (ils restent dans frise.js, pour vérifier les dates).
 const FriseVue = (() => {
   const F = window.FRISE, NS = 'http://www.w3.org/2000/svg';
   const s = (tag, at = {}) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) if (v != null) e.setAttribute(a, v); return e; };

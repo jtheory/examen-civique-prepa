@@ -1,5 +1,5 @@
 // Frise des dates : seulement des dates du Livret du citoyen (page donnée), sauf celles marquées « hors livret » (page "").
-// Vérifier chaque date dans sources/livret-du-citoyen-2026.md avant d'en ajouter une.
+// Vérifier chaque date dans sources/livret-du-citoyen-2026.md avant d'en ajouter une. Les pages ne sont pas affichées dans l'appli.
 // e(année, date affichée, texte, catégorie, page, importance, options)
 //   importance : 1 repère majeur (toujours lisible de loin), 2 important, 3 détail (visible en zoomant)
 //   options : fin (dernière année d'une période), q (1 : une question de l'examen porte sur cet événement)

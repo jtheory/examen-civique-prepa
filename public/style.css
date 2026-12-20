@@ -151,4 +151,4 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .frise-rangee{display:flex;align-items:center;gap:.4rem;margin-top:.55rem}.frise-rangee>.cb{flex:none;border-radius:999px;min-height:40px}
 .frise-rangee .puces.defile{flex:1;min-width:0;margin:0 -1rem 0 0;padding:0 1rem 0 0}.plein .frise-rangee .puces.defile{margin:0;padding:0}.seg-puces .cb{font-size:.88rem;font-weight:600;border-radius:999px;padding:0 .85rem;min-height:40px}.seg-puces [aria-pressed=true]{background:var(--plein);color:var(--on);border-color:var(--plein)}
 .jours{padding:.2rem 1rem}.jour{display:flex;gap:.9rem;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:.65rem 0}.jour:last-child{border:0}.jour>b{flex:none;width:6.2rem}
-.dates td{padding:.45rem 0}.lien{background:none;border:0;padding:0;text-align:left;color:inherit;line-height:1.35}.dates b{font-variant-numeric:tabular-nums}
+.dates td{padding:.45rem 0;text-align:left;white-space:normal;font-weight:400}.lien{background:none;border:0;padding:0;text-align:left;color:inherit;line-height:1.35}.dates b{font-variant-numeric:tabular-nums}

@@ -1,0 +1,14 @@
+# Examen Civique
+
+## Git
+
+Commit and push directly on `main`, with the email `github@jtheory.com` (`git config user.email github@jtheory.com`).
+
+## Design
+
+- Never use a coloured stripe on one side of a rounded box (a thick `border-left` or similar) to mark a callout. Use a shape, a background or an icon instead (e.g. the speech bubble for « Dites votre réponse à voix haute »).
+- The « Sobre » ambiance stays staid: no animation or sound. Celebrations belong to « Ludique » only (`public/fete.js`).
+
+## Content
+
+Questions are in `public/questions.js` and `public/scenarios.js`; run `node scripts/verifier-questions.js` after editing them. Mark facts not found in the Livret du citoyen as « hors livret ».

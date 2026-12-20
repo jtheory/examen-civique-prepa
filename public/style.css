@@ -48,7 +48,9 @@ fieldset{min-width:0}legend{font-weight:700;float:left;width:100%;padding:0;marg
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:.4rem 0 .8rem}.dots i{height:8px;border-radius:4px;background:var(--line)}
 .dots .d{background:var(--accent)}.dots .p{background:var(--midbg);box-shadow:inset 0 0 0 1.5px var(--mid)}.dots .ok{background:var(--ok)}.dots .ko{background:var(--ko)}.dots .n{background:var(--soft)}.dots .c{box-shadow:0 0 0 2px var(--ink)}
 .q{font-size:1.35rem;line-height:1.32;font-weight:700;margin:.8rem 0 1rem;text-wrap:pretty}.tag{font-size:.88rem;color:var(--soft)}
-.say{background:var(--tint);color:var(--ink);border-radius:18px;border-left:8px solid var(--rouge);padding:1.1rem;margin:1rem 0}
+/* Bulle de parole : c'est vous qui répondez, la pointe est donc à droite */
+.say{position:relative;background:var(--tint);color:var(--ink);border-radius:22px;padding:1.1rem 1.2rem;margin:1rem 0 1.7rem}
+.say::after{content:'';position:absolute;right:2.2rem;bottom:-15px;width:30px;height:16px;background:inherit;clip-path:polygon(0 0,100% 0,100% 100%)}
 .opts{display:grid;gap:.6rem;margin:1rem 0}
 .opt{display:flex;gap:.75rem;align-items:center;text-align:left;width:100%;min-height:56px;padding:.7rem .95rem;background:var(--card);border:2px solid var(--line);border-radius:16px;cursor:pointer}
 .opt input{width:1.25rem;height:1.25rem;flex:none;margin:0;accent-color:var(--accent)}.opt:has(:checked){border-color:var(--accent);background:var(--tint)}

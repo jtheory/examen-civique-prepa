@@ -74,6 +74,59 @@ const CarteVue = (() => {
         // l'île est assez grande : plus besoin du cercle (sauf la Polynésie, faite d'îles minuscules très dispersées)
         if (l.t === 'terr' && g.dataset.id !== 'polynesie') g.classList.toggle('grand', !!l.b && (l.b[2] - l.b[0]) / u > 40);
       }
+      placer(v, u);
+    }
+    // Les noms ne se chevauchent jamais et ne sortent pas du cadre. Les plus importants d'abord (la réponse, le choix fait,
+    // l'outre-mer, les pays, les mers et les montagnes, puis les villes) ; un nom de lieu ponctuel essaie à droite, à gauche,
+    // au-dessus, au-dessous. Un nom secondaire qui ne trouve pas de place n'est pas affiché ; la réponse l'est toujours.
+    const mesures = new Map();
+    const TOUJOURS = ['terr']; // les territoires d'outre-mer gardent leur nom, comme la réponse
+    const RANG = { terr: 2, groupe: 3, pays: 3, mer: 3, mont: 3, fleuve: 4, sommet: 4, ville: 5, site: 5, region: 7, ile: 8 };
+    const rang = (g, l) => g.classList.contains('bon') ? 0 : g.classList.contains('faux') ? .5 : g.classList.contains('autre') || g.classList.contains('vu') ? 1 : RANG[l.t] + (['ville', 'site'].includes(l.t) ? l.z / 10 : 0);
+    const visible = e => { for (let x = e; x && x !== svg; x = x.parentNode) if (getComputedStyle(x).display === 'none') return false; return true; };
+    function placer(v, u) {
+      const W = largeur(), H = hauteur();
+      if (!svg.isConnected || !svg.clientWidth) return;
+      etiquettes.forEach(g => g.classList.remove('masque'));
+      const pris = [], items = [];
+      const touche = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      for (const g of etiquettes) {
+        const t = g.querySelector('text'); if (!visible(t)) continue;
+        const l = C.lieux[g.dataset.id], sx = (l.x - v[0]) / u, sy = (l.y - v[1]) / u;
+        if (sx < -300 || sx > W + 300 || sy < -100 || sy > H + 100) continue;
+        if (!mesures.has(t)) mesures.set(t, { w: t.getComputedTextLength(), fs: parseFloat(getComputedStyle(t).fontSize) });
+        const pt = g.querySelector('.pt'), r = pt && visible(pt) ? (l.t === 'terr' ? 9 : l.t === 'sommet' ? 5 : 3.2) : 0;
+        if (r) pris.push([sx - r - 1, sy - r - 1, sx + r + 1, sy + r + 1, g]);
+        items.push({ g, t, l, sx, sy, r, point: !!pt, ...mesures.get(t), k: rang(g, l) });
+      }
+      items.sort((a, b) => a.k - b.k);
+      for (const it of items) {
+        const { g, t, l, sx, sy, w, fs, point } = it, cle = it.k <= .5, dx = l.t === 'terr' ? 12 : 6, r = it.r || 3;
+        const boite = (x, y, ancre) => { const x0 = ancre === 'start' ? x : ancre === 'end' ? x - w : x - w / 2; return [sx + x0 - 1.5, sy + y - .8 * fs - 1.5, sx + x0 + w + 1.5, sy + y + .25 * fs + 1.5]; };
+        let essais;
+        if (point) {
+          const e = [dx, 4, 'start'], o = [-dx, 4, 'end'], n = [0, -r - 4, 'middle'], su = [0, r + .8 * fs + 2, 'middle'];
+          essais = l.gauche ? [o, e, n, su] : [e, o, n, su];
+        } else { // nom d'une zone, centré. La réponse, une mer ou un groupe d'îles est ramené dans le cadre ; les autres, s'ils débordent, sont omis.
+          let x = 0, y = 4;
+          const centre = sx >= 0 && sx <= W && sy >= 0 && sy <= H; // une mer dont le centre est hors cadre irait sur une autre mer
+          if (cle || (['mer', 'groupe'].includes(l.t) && centre)) {
+            x = Math.min(Math.max(x, w / 2 + 3 - sx), W - w / 2 - 3 - sx);
+            y = Math.min(Math.max(y, .8 * fs + 3 - sy), H - .25 * fs - 3 - sy);
+          }
+          const un = fs + 3; // à défaut, une ligne plus haut ou plus bas
+          essais = [[x, y, 'middle'], [x, y - un, 'middle'], [x, y + un, 'middle']];
+        }
+        const dedans = b => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H;
+        const gene = b => pris.filter(p => p[4] !== g && touche(b, p)).reduce((s, p) => s + (Math.min(b[2], p[2]) - Math.max(b[0], p[0])) * (Math.min(b[3], p[3]) - Math.max(b[1], p[1])), 0);
+        const ok = essais.map(e => [e, boite(...e)]);
+        // la réponse s'affiche toujours : à défaut d'une place libre, celle qui cache le moins
+        const choix = ok.find(([, b]) => !gene(b) && dedans(b)) || (cle || (TOUJOURS.includes(l.t) && sx >= 0 && sx <= W && sy >= 0 && sy <= H) ? [...ok].sort((a, c) => (dedans(c[1]) - dedans(a[1])) * 1e6 + gene(a[1]) - gene(c[1]))[0] : null);
+        if (!choix) { g.classList.add('masque'); continue; }
+        const [[x, y, ancre], b] = choix;
+        t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', ancre);
+        pris.push([...b, g]);
+      }
     }
     // Cadre une boîte [x0, y0, x1, y1] en gardant les proportions de la carte, avec une marge
     function cadrer([x0, y0, x1, y1], marge = .25, min = 6) {
@@ -99,7 +152,32 @@ const CarteVue = (() => {
       };
       anim = requestAnimationFrame(pas);
     }
-    const versVue = nom => aller(cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[nom][1]), .04, 0));
+    // Vol d'un lieu à un autre : on dézoome jusqu'à voir à la fois le départ et l'arrivée, puis on zoome sur l'arrivée.
+    // Lent (2,5 s au plus pour un long trajet) : on doit voir où l'on arrive dans le monde.
+    function voler(cible) {
+      cancelAnimationFrame(anim);
+      if (calme()) return poser(cible);
+      const de = vb, boite = v => [v[0], v[1], v[0] + v[2], v[1] + v[3]];
+      const haut = cadrer(union([boite(de), boite(cible)]), .04, 0); // la vue qui montre les deux
+      const L1 = Math.log(haut[2] / de[2]), L2 = Math.log(haut[2] / cible[2]); // dézoom puis zoom (échelle logarithmique)
+      const etape = (a, z, f) => { // de la vue a à la vue z : zoom logarithmique, centre en ligne droite
+        const w = Math.exp(Math.log(a[2]) + (Math.log(z[2]) - Math.log(a[2])) * f), h = w * z[3] / z[2];
+        const cx = a[0] + a[2] / 2 + (z[0] + z[2] / 2 - a[0] - a[2] / 2) * f, cy = a[1] + a[3] / 2 + (z[1] + z[3] / 2 - a[1] - a[3] / 2) * f;
+        return [cx - w / 2, cy - h / 2, w, h];
+      };
+      // Dézoom et zoom ont chacun leur part du temps (selon la distance), avec un temps d'arrêt en haut pour situer l'arrivée.
+      const doux = f => (1 - Math.cos(Math.PI * f)) / 2, total = L1 + L2;
+      const d1 = Math.min(1100, Math.max(400, L1 * 450)), d2 = Math.min(1300, Math.max(500, L2 * 450)), pause = L1 > .3 && L2 > .3 ? 300 : 0;
+      const t0 = performance.now(), fin = (L1 > 1e-6 ? d1 : 0) + pause + d2;
+      const pas = now => {
+        const t = now - t0;
+        poser(t >= fin ? cible : total < 1e-6 ? etape(de, cible, doux(t / fin)) : L1 > 1e-6 && t < d1 ? etape(de, haut, doux(t / d1)) : t < (L1 > 1e-6 ? d1 : 0) + pause ? haut
+          : etape(haut, cible, doux((t - (L1 > 1e-6 ? d1 : 0) - pause) / d2)));
+        if (t < fin) anim = requestAnimationFrame(pas);
+      };
+      anim = requestAnimationFrame(pas);
+    }
+    const versVue = nom => voler(cadreDe(nom));
     function ici() { // la bonne réponse et le choix fait, sinon tous les lieux de la question
       const ids = [focus.bon, ...(choix && focus.opts[choix] ? [focus.opts[choix]] : [])];
       const [x0, y0, x1, y1] = union(ids.map(boiteDe));
@@ -115,7 +193,7 @@ const CarteVue = (() => {
     const puces = document.createElement('div'); puces.className = 'puces';
     puces.append(b('+', () => aller(zoomer(.5)), 'Zoomer'), b('−', () => aller(zoomer(2)), 'Dézoomer'));
     const puce = (txt, f) => { const e = b(txt, () => { puces.querySelectorAll('.cb[aria-pressed]').forEach(x => x.removeAttribute('aria-pressed')); e.setAttribute('aria-pressed', 'true'); f(); }); return e; };
-    const viser = id => aller(cadrer(boiteDe(id), .3, 30));
+    const viser = id => voler(cadrer(boiteDe(id), .3, 30));
     if (focus) puces.append(puce(C.lieux[focus.bon].n, () => viser(focus.bon)), ...(choix && focus.opts[choix] ? [puce(C.lieux[focus.opts[choix]].n, () => viser(focus.opts[choix]))] : []));
     const dans = (nom, id) => { const [x, y, w, h] = C.vues[nom][1], l = C.lieux[id]; return l.x >= x && l.x <= x + w && l.y >= y && l.y <= y + h; };
     const parent = focus && (dans('metropole', focus.bon) ? 'metropole' : 'outremer');
@@ -167,7 +245,8 @@ const CarteVue = (() => {
 
     // Première vue, une fois la carte dans la page (il faut ses dimensions)
     // Avec une question : on part de la vue d'ensemble et on zoome sur la réponse, pour voir où elle se situe
-    const premiere = () => { if (!focus) return versVue(vue || 'metropole'); poser(cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[parent][1]), 0, 0)); setTimeout(() => aller(ici(), 900), 250); };
+    const cadreDe = nom => cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[nom][1]), .04, 0);
+    const premiere = () => { if (!focus) return poser(cadreDe(vue || 'metropole')); poser(cadrer((([x, y, w, h]) => [x, y, x + w, y + h])(C.vues[parent][1]), 0, 0)); setTimeout(() => voler(ici()), 400); };
     requestAnimationFrame(() => { poser(vb); premiere(); });
     new ResizeObserver(() => poser(vb)).observe(svg);
     tout.aller = versVue;

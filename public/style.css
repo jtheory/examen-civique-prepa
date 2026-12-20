@@ -112,7 +112,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .plan .pt{fill:var(--ink)}.plan .l-sommet .pt{fill:var(--relief)}.plan .l-ile .pt{fill:var(--soft)}
 .plan .l-terr .pt{fill:none;stroke:var(--accent);stroke-width:2}.plan .l-terr.com .pt{stroke-dasharray:3.5 2.5}.plan .l-terr.grand .pt{display:none}
 .plan[data-n="1"] :is(.z2,.z3,.z4,.z5),.plan[data-n="2"] :is(.z3,.z4,.z5),.plan[data-n="3"] :is(.z4,.z5),.plan[data-n="4"] .z5,.plan:is([data-n="3"],[data-n="4"],[data-n="5"]) .zx3{display:none}
-.plan:not([data-n="1"]) .zx2{display:none}.plan .l.vu{display:inline}.plan.sans-terr .l-terr text{display:none}.zone .plan text{font-size:10px}.plan .l.cache{display:none}
+.plan:not([data-n="1"]) .zx2{display:none}.plan .l.vu{display:inline}.plan.sans-terr .l-terr text{display:none}.zone .plan text{font-size:10px}.plan .l.cache{display:none}.plan .l.masque text,.plan .l.masque:is(.l-ville,.l-site,.l-ile) .pt{display:none}
 .plan .l-terr.autre .pt{stroke-width:3}.plan .l.autre text{font-weight:700}
 .plan .l.bon text{fill:var(--ok);font-size:13.5px;font-weight:800}.plan .l.faux text{fill:var(--ko);font-size:12.5px;font-weight:700}
 .plan .l.bon .pt{fill:var(--ok);stroke:var(--ok)}.plan .l.faux .pt{fill:var(--ko);stroke:var(--ko)}.plan .l-terr:is(.bon,.faux) .pt{fill:none;stroke-width:3}

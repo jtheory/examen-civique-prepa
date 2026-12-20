@@ -95,41 +95,50 @@ function accueil() {
       h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)))))))));
 }
 
-// ── Ambiance : « Sobre » (rien ne bouge) ou « Ludique » (animations, sons) ──
-function ambiance() {
-  const o = S.opt, bas = h('div', {});
-  const son = () => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: o.son, onchange: e => { o.son = e.target.checked; sauver(); FETE.jouer('juste'); } }), h('span', {}, 'Sons'));
-  const maj = () => bas.replaceChildren(h('p', { class: 'small soft' }, o.ambiance === 'ludique' ? 'Animations et petits sons pour fêter les bonnes réponses et les examens réussis.' : 'Ni animation ni son. Choisissez « Ludique » pour fêter vos bonnes réponses.'), o.ambiance === 'ludique' && son());
-  const f = h('fieldset', { class: 'carte' }, h('legend', {}, 'Ambiance'),
-    h('div', { class: 'seg' }, [['sobre', 'Sobre'], ['ludique', 'Ludique']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'ambiance', value: v, checked: o.ambiance === v, onchange: e => {
-      o.ambiance = v; sauver(); maj();
-      if (v === 'ludique') { FETE.jouer('juste'); FETE.eclat(e.target.parentNode); }
-    } }), t))), bas);
-  maj();
-  return f;
+// ── Préférences : rarement changées, donc en bas de page et en petit ──
+const ICONES = { son: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11', muet: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5' };
+const icone = d => { const s = h('span', { class: 'ic' }); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return s; };
+function preferences() {
+  const o = S.opt, son = h('span', {});
+  const bouton = () => {
+    const b = h('button', { class: 'icone', type: 'button', 'aria-label': 'Sons', title: 'Sons', 'aria-pressed': String(o.son), onclick: () => {
+      o.son = !o.son; sauver(); b.setAttribute('aria-pressed', String(o.son)); b.replaceChildren(icone(o.son ? ICONES.son : ICONES.muet)); FETE.jouer('juste');
+    } }, icone(o.son ? ICONES.son : ICONES.muet));
+    return b;
+  };
+  const majSon = () => son.replaceChildren(...(o.ambiance === 'ludique' ? [bouton()] : []));
+  majSon();
+  return h('section', {}, h('h2', {}, 'Préférences'), h('div', { class: 'carte prefs' },
+    h('label', { class: 'ligne' }, h('span', {}, 'Répondre à voix haute d’abord'),
+      h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: o.voix, onchange: e => { o.voix = e.target.checked; sauver(); } })),
+    h('div', { class: 'ligne' }, h('span', { id: 'l-amb' }, 'Ambiance'), h('div', { class: 'amb' },
+      h('div', { class: 'seg petit', role: 'radiogroup', 'aria-labelledby': 'l-amb' }, [['sobre', 'Sobre'], ['ludique', 'Ludique']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'ambiance', value: v, checked: o.ambiance === v, onchange: e => {
+        o.ambiance = v; sauver(); majSon();
+        if (v === 'ludique') { FETE.jouer('juste'); FETE.eclat(e.target.parentNode); }
+      } }), t))), son))));
 }
 
 // ── Entraînement ────────────────────────────────────────
 function reglages() {
-  const o = S.opt, maj = () => { sauver(); compte(); };
-  const bas = h('div', {});
-  const radio = (nom, vals) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: nom, value: v, checked: o[nom] === v, onchange: () => { o[nom] = v; maj(); } }), t)));
-  const coche = (txt, val, f) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: val, onchange: e => { f(e.target.checked); maj(); } }), h('span', {}, txt));
+  const o = S.opt, bas = h('div', {}), nRev = h('span', {});
+  const groupe = (titre, ...k) => h('fieldset', { class: 'groupe' }, h('legend', {}, titre), ...k);
+  const radio = (nom, vals) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: nom, value: v, checked: o[nom] === v, onchange: () => { o[nom] = v; compte(); } }), t)));
+  const puce = (txt, val, f) => h('label', { class: 'puce' }, h('input', { type: 'checkbox', checked: val, onchange: e => { f(e.target.checked); compte(); } }), txt);
   function compte() {
+    sauver();
+    const r = QS.filter(q => o.themes.includes(q.th) && (o.sit || !q.sit) && aRevoir(q)).length;
+    nRev.textContent = r ? ` (${r})` : '';
     const n = selection().length;
     bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => demarrer(prioriser(selection()).slice(0, +o.nb)), 'main')
       : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
   }
   page(h('h1', {}, 'Entraînement'),
-    h('fieldset', { class: 'carte' }, h('legend', {}, 'Méthode'), coche('Répondre à voix haute avant de voir les choix', o.voix, v => o.voix = v),
-      h('p', { class: 'small soft' }, 'Conseillé. Après chaque bonne réponse, indiquez si vous la saviez ou si elle est à revoir.')),
-    ambiance(),
-    h('fieldset', { class: 'carte' }, h('legend', {}, 'Questions'), radio('quoi', [['tout', 'Toutes'], ['revoir', 'À revoir']]),
-      h('p', { class: 'small soft' }, '« À revoir » : vos erreurs et les questions que vous avez marquées.')),
-    h('fieldset', { class: 'carte' }, h('legend', {}, 'Thèmes'), THEMES.map((t, i) => coche(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
-      coche('Inclure les mises en situation', o.sit, v => o.sit = v)),
-    h('fieldset', { class: 'carte' }, h('legend', {}, 'Nombre de questions'), radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']])),
-    bas);
+    h('div', { class: 'carte' },
+      groupe('Thèmes', h('div', { class: 'puces-th' }, THEMES.map((t, i) => puce(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
+        puce('Mises en situation', o.sit, v => o.sit = v))),
+      groupe('Questions', radio('quoi', [['tout', 'Toutes'], ['revoir', h('span', {}, 'À revoir', nRev)]])),
+      groupe('Combien', radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']]))),
+    bas, preferences());
   compte();
 }
 const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || aRevoir(q)));
@@ -190,12 +199,13 @@ function finSession() {
 let tic = null, vientDeValider = false;
 function introExamen() {
   if (S.exam) return aller('examen/passer');
+  const indice = h('p', { class: 'small soft' }), aide = () => { indice.textContent = S.opt.corr ? 'Le chrono s’arrête pendant chaque correction.' : 'Comme à l’examen officiel.'; };
+  aide();
   page(h('h1', {}, 'Examen blanc'),
     h('ul', {}, h('li', {}, '40 questions en 45 minutes'), h('li', {}, '32 bonnes réponses pour réussir'), h('li', {}, 'Une réponse validée est définitive'), h('li', {}, 'Une question passée revient à la fin')),
     h('p', { class: 'note' }, h('b', {}, 'Attention : '), 'valider sans choisir de réponse compte comme une erreur, ici et à l’examen officiel.'),
     h('fieldset', { class: 'carte' }, h('legend', {}, 'Corrections'), h('div', { class: 'seg' }, [[true, 'Après chaque question'], [false, 'À la fin']].map(([v, t]) =>
-      h('label', {}, h('input', { type: 'radio', name: 'corr', checked: S.opt.corr === v, onchange: () => { S.opt.corr = v; sauver(); } }), t))),
-      h('p', { class: 'small soft' }, 'Après chaque question : idéal pour apprendre, le temps s’arrête pendant la correction. À la fin : comme à l’examen officiel.')),
+      h('label', {}, h('input', { type: 'radio', name: 'corr', checked: S.opt.corr === v, onchange: () => { S.opt.corr = v; sauver(); aide(); } }), t))), indice),
     btn('Commencer', () => {
       const qs = [];
       for (const [, plan] of THEMES) for (const [n, k] of Object.entries(plan)) qs.push(...melange(QS.filter(q => q.n === n)).slice(0, k));
@@ -320,7 +330,7 @@ function infos() {
       h('li', {}, a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (2026)'),
       h('li', {}, a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'Manuel du candidat'), ' (septembre 2026)')),
     h('p', { class: 'small soft' }, `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`),
-    h('h2', {}, 'Préférences'), ambiance(),
+    preferences(),
     h('h2', {}, 'Vos données'),
     h('p', {}, 'Vos progrès restent sur cet appareil.'),
     h('button', { class: 'btn danger', type: 'button', onclick: () => { if (confirm('Effacer définitivement tous vos progrès et vos résultats sur cet appareil ?')) { S.prog = {}; S.exams = []; S.exam = null; dernier = null; sauver(); aller(''); } } }, 'Effacer mes progrès'));

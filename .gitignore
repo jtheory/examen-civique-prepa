@@ -1,5 +1,6 @@
-# Documents officiels et notes personnelles : gardés en local, liens dans le README
-/sources/
+# PDF officiels : gardés en local. Leur texte extrait est versionné dans sources/ (voir sources/README.md)
+*.pdf
+*.PDF
 
 .DS_Store
 .netlify/
@@ -7,3 +8,6 @@ node_modules/
 .env*
 .claude/settings.local.json
 .claude/worktrees/
+
+# Données de la carte, téléchargées (voir scripts/construire-carte.js)
+/sources/naturalearth/

@@ -18,7 +18,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 | Réponses et numéros de page | [Livret du citoyen](https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/livret-du-citoyen.html), édition 2026 |
 | Format de l'examen | [Manuel du candidat](https://www.france-education-international.fr/document/manuelcandidatexamencivique), version B, septembre 2026 |
 
-Versions vérifiées le 19 décembre 2026.
+Versions vérifiées le 19 décembre 2026. Les PDF ne sont pas dans le dépôt ; leur texte extrait est dans [`sources/`](sources/README.md).
 
 Le ministère ne publie ni les choix de réponses, ni de corrigé, ni les mises en situation. Ceux de l'application ont été rédigés avec l'aide d'une IA (Claude) et peuvent contenir des erreurs.
 
@@ -36,7 +36,7 @@ public/               le site, publié tel quel
   carte-vue.js        affichage de la carte : zoom, gestes, lien avec les questions
   sw.js               fonctionnement hors connexion
 scripts/              vérification des questions, construction de la carte
-sources/              documents de travail (non versionnés)
+sources/              texte extrait des PDF officiels et fiches (PDF non versionnés)
 ```
 
 Lancer en local, puis ouvrir http://localhost:8123 :

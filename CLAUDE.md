@@ -16,3 +16,9 @@ Commit and push directly on `main`, with the email `github@jtheory.com` (`git co
 ## Content
 
 Questions are in `public/questions.js` and `public/scenarios.js`; run `node scripts/verifier-questions.js` after editing them. Mark facts not found in the Livret du citoyen as « hors livret ».
+
+## Official documents
+
+- The PDFs are not in the repo, and you don't need them: their full text is in `sources/`. Start with `sources/README.md`. Don't look for the PDFs or ask for them.
+- Never add a PDF to this repo (it is public). Add its text to `sources/` instead.
+- Check every answer in `sources/livret-du-citoyen-2026.md`, at the page given with the question.

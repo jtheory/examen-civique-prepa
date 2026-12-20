@@ -80,6 +80,26 @@ const FETE = (() => {
         { duration: 2200 + Math.random() * 1600, delay: Math.random() * 1200, easing: 'ease-in' });
     }
   }
+  // Médaille sur ruban tricolore, au centre de l'écran, qui s'envole puis disparaît (ne reste pas sur la page).
+  function medaille(n) {
+    if (!on()) return;
+    const m = document.createElement('div');
+    m.className = 'medaille';
+    m.innerHTML = `<svg viewBox="0 0 120 170" width="120" height="170"><defs><clipPath id="ruban"><path d="M28 0h64l-14 80h-36z"/></clipPath>`
+      + `<radialGradient id="or" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe7a0"/><stop offset=".55" stop-color="#f0bb5c"/><stop offset="1" stop-color="#b8790a"/></radialGradient></defs>`
+      + `<g clip-path="url(#ruban)"><rect x="28" width="22" height="80" fill="#2447a8"/><rect x="50" width="20" height="80" fill="#fff"/><rect x="70" width="22" height="80" fill="#d8343f"/></g>`
+      + `<path d="M28 0h64l-14 80h-36z" fill="none" stroke="rgba(23,38,79,.25)"/><circle cx="60" cy="118" r="46" fill="url(#or)" stroke="#9a6406" stroke-width="2"/>`
+      + `<circle cx="60" cy="118" r="38" fill="none" stroke="#fff3cf" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="2 3"/>`
+      + `<text x="60" y="132" text-anchor="middle" font-size="${n < 100 ? 40 : 30}" font-weight="800" fill="#5a3a00">${n}</text></svg><span>bonnes réponses d’affilée</span>`;
+    couche().append(m);
+    const images = calme()
+      ? [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }]
+      : [{ opacity: 0, transform: 'translateY(-40px) scale(.4) rotate(-12deg)' }, { opacity: 1, transform: 'translateY(0) scale(1.1) rotate(4deg)', offset: .14 },
+        { opacity: 1, transform: 'scale(.97) rotate(-2deg)', offset: .22 }, { opacity: 1, transform: 'scale(1) rotate(0)', offset: .3 },
+        { opacity: 1, transform: 'translateY(0) scale(1)', offset: .78 }, { opacity: 0, transform: 'translateY(-120px) scale(.8)' }];
+    animer(m, images, { duration: 2000, easing: 'ease-out' });
+    if (!calme()) setTimeout(() => { if (m.isConnected) eclat(m, 28); }, 280);
+  }
   const pop = el => { if (on() && !calme() && el) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
   const secouer = el => { if (on() && !calme() && el) el.animate([0, -7, 6, -4, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }); };
 
@@ -99,5 +119,5 @@ const FETE = (() => {
     return finir;
   }
 
-  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, pop, secouer, compter };
+  return { regler: f => { reglage = f; }, on, jouer, eclat, pluie, medaille, pop, secouer, compter };
 })();

@@ -187,13 +187,14 @@ function session() {
       const juste = o === q.a;
       ses.serie = juste ? (ses.serie || 0) + 1 : 0;
       bs.forEach((b, i) => { b.disabled = true; const n = note(q, opts[i]); if (n) b.firstChild.append(n); if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
-      const serie = FETE.on() && juste && ses.serie >= 3 && h('p', { class: 'serie' }, `${ses.serie} bonnes réponses d’affilée`);
+      const palier = FETE.on() && juste && ses.serie % 5 === 0; // 5, 10, 15… : médaille qui passe, rien dans le retour
+      const serie = palier && h('p', { class: 'vh' }, `${ses.serie} bonnes réponses d’affilée.`);
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => { FETE.jouer('savais'); suite(true, true); }, 'main')));
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
-      if (juste) { FETE.jouer(ses.serie % 5 ? 'juste' : 'serie'); FETE.pop(bs[opts.indexOf(q.a)]); FETE.eclat(bs[opts.indexOf(q.a)], ses.serie % 5 ? 16 : 32); FETE.pop(serie); }
+      if (juste) { FETE.jouer(palier ? 'serie' : 'juste'); FETE.pop(bs[opts.indexOf(q.a)]); if (palier) FETE.medaille(ses.serie); else FETE.eclat(bs[opts.indexOf(q.a)], 16); }
       else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }
       if (plan) fb.after(plan);
       suites.scrollIntoView({ block: 'nearest', behavior: calme() ? 'auto' : 'smooth' });

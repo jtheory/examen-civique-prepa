@@ -74,7 +74,7 @@ table{width:100%;border-collapse:collapse}td{text-align:left;padding:.55rem 0;bo
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}details.carte{padding:.4rem 1rem}
 .qr{text-align:center}.qr img{border-radius:12px;width:200px;height:200px;max-width:100%}
 /* Ambiance ludique */
-.confettis{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}.confettis i{position:absolute;display:block;box-shadow:0 0 0 1px rgba(23,38,79,.18)}
+.confettis{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}.medaille{position:absolute;left:50%;top:22%;margin-left:-90px;width:180px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 14px rgba(23,38,79,.3))}.medaille span{margin-top:.3rem;padding:.25rem .7rem;border-radius:99px;background:var(--card);color:var(--ink);font-weight:800;font-size:.95rem;text-align:center}.confettis i{position:absolute;display:block;box-shadow:0 0 0 1px rgba(23,38,79,.18)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bilan>div{transition:opacity .6s}.bilan .attente{opacity:0}
 .hero.reussi{animation:lueur 1.4s ease-out}@keyframes lueur{from{box-shadow:0 0 0 0 var(--or)}to{box-shadow:0 0 0 18px transparent}}
@@ -82,7 +82,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .rail i{display:block;transition:width .15s}.plein{background:var(--ciel);border-radius:7px 0 0 7px}.jauge.ok .plein{background:var(--ok)}.bonus{background:var(--or);border-radius:0 7px 7px 0}
 .seuil{position:absolute;left:80%;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .legende{display:flex;justify-content:space-between;font-size:.9rem;color:var(--soft);margin-top:.4rem}.etiq{font-weight:800;color:var(--midtxt)}
-.serie{font-weight:700;color:var(--ok);display:inline-block}.bravo{font-size:1.3rem;font-weight:800;color:var(--ok)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.bravo{font-size:1.3rem;font-weight:800;color:var(--ok)}
 /* Carte */
 :root{--eau:#dbe6f6;--etr:#eee8d8;--etrbord:#d6cdb6;--fr:#fff;--frbord:#b7c1dc;--halo:rgba(255,255,255,.9);--mer:#3d67b5;--relief:#9a6b37}
 @media(prefers-color-scheme:dark){:root{--eau:#0b1430;--etr:#22305a;--etrbord:#2f3f70;--fr:#3a4f8e;--frbord:#6a7fc0;--halo:rgba(11,20,48,.9);--mer:#8fb0ff;--relief:#e3c597}}

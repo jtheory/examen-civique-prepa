@@ -5,17 +5,12 @@ const CarteVue = (() => {
   const s = (tag, at = {}, ...k) => { const e = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) if (v != null) e.setAttribute(a, v); e.append(...k); return e; };
   const calme = () => document.documentElement.classList.contains('calme'); // réglé par app.js
 
-  // ── Lien entre les questions et la carte ──────────────
-  const parNom = {};
-  for (const [id, l] of Object.entries(C.lieux)) for (const a of l.a || []) parNom[a] = id;
-  // Lieux utiles même s'ils ne sont pas une réponse : la région d'un chef-lieu, le pays d'une frontière…
-  const CONTEXTE = [[/région Bretagne/, 'bretagne'], [/Auvergne-Rhône-Alpes/, 'auvergne-rhone-alpes'], [/Provence-Alpes-Côte d'Azur/, 'provence-alpes-cote-d-azur'],
-    [/plages du débarquement/, 'debarquement'], [/traverse Paris/, 'paris'], [/frontière avec le Brésil/, 'bresil'], [/France et l'Italie/, 'italie'],
-    [/France et l.Espagne/, 'espagne'], [/France et l.Angleterre/, 'royaume-uni'], [/Ariane/, 'guyane'], [/en Normandie/, 'normandie']];
+  // ── Lien entre les questions et la carte : les choix pointent vers leurs lieux (« @rennes » dans questions.js),
+  // et la bonne réponse vers des repères montrés avec elle (« @bretagne » pour le chef-lieu de la Bretagne)
   function pour(q) { // null si la question ne concerne pas un lieu
-    const bon = parNom[q.a];
+    const bon = q.lieu?.[q.a];
     if (!bon) return null;
-    return { bon, opts: Object.fromEntries(q.w.filter(w => parNom[w]).map(w => [w, parNom[w]])), ctx: CONTEXTE.filter(([re]) => re.test(q.t)).map(([, id]) => id) };
+    return { bon, opts: Object.fromEntries(q.w.filter(w => q.lieu[w]).map(w => [w, q.lieu[w]])), ctx: q.reperes || [] };
   }
 
   // ── Dessin (une fois, puis cloné) ──────────────────────

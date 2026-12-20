@@ -13,7 +13,7 @@ const FriseVue = (() => {
   // sans lien, une année écrite dans le choix (« En 1936 », « 1936 – 1945 ») s'affiche sur une ligne à part
   const annees = t => (String(t).match(/\b(1[5-9]\d\d|20[0-4]\d)\b/g) || []).map(Number);
   function pour(q) {
-    const vise = c => { const l = q.lien?.[c]; if (l && l !== '-') return { id: l }; const a = annees(c); return a.length ? { a } : null; };
+    const vise = c => { const l = q.date?.[c]; if (l && l !== '-') return { id: l }; const a = annees(c); return a.length ? { a } : null; };
     const bon = vise(q.a);
     if (!bon) return null;
     return { a: q.a, bon, opts: Object.fromEntries(q.w.map(w => [w, vise(w)]).filter(([, v]) => v)) };

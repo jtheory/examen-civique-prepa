@@ -7,8 +7,8 @@
 //            ne_10m_rivers_lake_centerlines ne_10m_geography_regions_polys ne_10m_geography_marine_polys; do curl -sfLO $B/$f.geojson; done
 //   cd ../.. && node scripts/construire-carte.js
 //
-// La carte ne montre que ce dont les questions ont besoin. Les lieux (plus bas) disent aussi quels
-// intitulés de réponse les désignent : « La Réunion », « Les Alpes »… C'est ce qui relie une question à la carte.
+// La carte ne montre que ce dont les questions ont besoin. Chaque lieu a un identifiant (« reunion », « alpes ») :
+// les choix de réponse de public/questions.js le citent (« @reunion ») pour pointer vers lui.
 const fs = require('fs'), path = require('path');
 const mapshaper = require('mapshaper');
 const SRC = path.join(__dirname, '..', 'sources', 'naturalearth');
@@ -51,82 +51,82 @@ async function ms(fichier, commandes) {
 }
 
 // ── Lieux. z : zoom à partir duquel le nom s'affiche (1 monde, 2 continent, 3 pays, 4 région, 5 détail).
-// a : intitulés de réponses qui désignent ce lieu. t : terr (territoire français), region, mont (chaîne),
+// id : cité par les réponses (« @alpes »), à ne pas changer sans elles. t : terr (territoire français), region, mont (chaîne),
 // mer, fleuve, ville, site, sommet, ile (île étrangère), pays. gauche : nom à gauche du point (bord de carte, voisins).
 const L = [];
-const lieu = (id, n, t, lat, lon, z, a = [], plus = {}) => L.push({ id, n, t, lat, lon, z, a, ...plus });
+const lieu = (id, n, t, lat, lon, z, plus = {}) => L.push({ id, n, t, lat, lon, z, ...plus });
 // Outre-mer : départements et régions (drom) et collectivités (com)
-lieu('guadeloupe', 'Guadeloupe', 'terr', 16.2, -61.55, 3, ['La Guadeloupe'], { s: 'drom', g: 'antilles' });
-lieu('martinique', 'Martinique', 'terr', 14.65, -61.0, 3, ['La Martinique'], { s: 'drom', g: 'antilles' });
-lieu('guyane', 'Guyane', 'terr', 4.0, -53.1, 1, ['La Guyane'], { s: 'drom' });
-lieu('reunion', 'La Réunion', 'terr', -21.12, 55.53, 2, ['La Réunion'], { s: 'drom', g: 'indien', gauche: 1 });
-lieu('mayotte', 'Mayotte', 'terr', -12.82, 45.15, 2, ['Mayotte'], { s: 'drom', g: 'indien' });
-lieu('saint-martin', 'Saint-Martin', 'terr', 18.07, -63.06, 3, ['Saint-Martin'], { s: 'com', g: 'antilles' });
-lieu('saint-barthelemy', 'Saint-Barthélemy', 'terr', 17.9, -62.83, 3, ['Saint-Barthélemy'], { s: 'com', g: 'antilles', gauche: 1 });
-lieu('saint-pierre', 'Saint-Pierre-et-Miquelon', 'terr', 46.9, -56.3, 2, ['Saint-Pierre-et-Miquelon'], { s: 'com', gauche: 1 });
-lieu('wallis', 'Wallis-et-Futuna', 'terr', -13.77, -177.16, 2, ['Wallis', 'Wallis-et-Futuna'], { s: 'com', gauche: 1, g: 'pacifique-ouest' });
-lieu('polynesie', 'Polynésie française', 'terr', -17.65, -149.45, 1, ['Tahiti', 'La Polynésie française'], { s: 'com' });
-lieu('nouvelle-caledonie', 'Nouvelle-Calédonie', 'terr', -21.3, 165.6, 2, ['La Nouvelle-Calédonie'], { s: 'com', g: 'pacifique-ouest' });
-lieu('antilles', 'Antilles', 'groupe', 16.3, -61.8, 1, [], { zx: 3, gauche: 1 });
-lieu('indien', 'Mayotte, La Réunion', 'groupe', -17.0, 52.0, 1, [], { zx: 2 });
-lieu('pacifique-ouest', 'N.-Calédonie, Wallis', 'groupe', -34.0, 183.0, 1, [], { zx: 2, gauche: 1 });
+lieu('guadeloupe', 'Guadeloupe', 'terr', 16.2, -61.55, 3, { s: 'drom', g: 'antilles' });
+lieu('martinique', 'Martinique', 'terr', 14.65, -61.0, 3, { s: 'drom', g: 'antilles' });
+lieu('guyane', 'Guyane', 'terr', 4.0, -53.1, 1, { s: 'drom' });
+lieu('reunion', 'La Réunion', 'terr', -21.12, 55.53, 2, { s: 'drom', g: 'indien', gauche: 1 });
+lieu('mayotte', 'Mayotte', 'terr', -12.82, 45.15, 2, { s: 'drom', g: 'indien' });
+lieu('saint-martin', 'Saint-Martin', 'terr', 18.07, -63.06, 3, { s: 'com', g: 'antilles' });
+lieu('saint-barthelemy', 'Saint-Barthélemy', 'terr', 17.9, -62.83, 3, { s: 'com', g: 'antilles', gauche: 1 });
+lieu('saint-pierre', 'Saint-Pierre-et-Miquelon', 'terr', 46.9, -56.3, 2, { s: 'com', gauche: 1 });
+lieu('wallis', 'Wallis-et-Futuna', 'terr', -13.77, -177.16, 2, { s: 'com', gauche: 1, g: 'pacifique-ouest' });
+lieu('polynesie', 'Polynésie française', 'terr', -17.65, -149.45, 1, { s: 'com' });
+lieu('nouvelle-caledonie', 'Nouvelle-Calédonie', 'terr', -21.3, 165.6, 2, { s: 'com', g: 'pacifique-ouest' });
+lieu('antilles', 'Antilles', 'groupe', 16.3, -61.8, 1, { zx: 3, gauche: 1 });
+lieu('indien', 'Mayotte, La Réunion', 'groupe', -17.0, 52.0, 1, { zx: 2 });
+lieu('pacifique-ouest', 'N.-Calédonie, Wallis', 'groupe', -34.0, 183.0, 1, { zx: 2, gauche: 1 });
 // Métropole : régions
-for (const [id, n, lat, lon, a] of [
-  ['hauts-de-france', 'Hauts-de-France', 50.0, 2.75, ['Les Hauts-de-France']], ['normandie', 'Normandie', 49.0, 0.1, ['La Normandie']],
-  ['ile-de-france', 'Île-de-France', 48.55, 2.6, []], ['grand-est', 'Grand Est', 48.75, 5.6, []], ['bretagne', 'Bretagne', 48.15, -2.9, ['La Bretagne']],
-  ['pays-de-la-loire', 'Pays de la Loire', 47.35, -0.75, ['Les Pays de la Loire']], ['centre-val-de-loire', 'Centre-Val de Loire', 47.4, 1.7, []],
-  ['bourgogne-franche-comte', 'Bourgogne-Franche-Comté', 47.2, 4.75, []], ['nouvelle-aquitaine', 'Nouvelle-Aquitaine', 45.2, 0.2, []],
-  ['auvergne-rhone-alpes', 'Auvergne-Rhône-Alpes', 45.35, 4.6, []], ['occitanie', 'Occitanie', 43.75, 2.2, []],
-  ['provence-alpes-cote-d-azur', 'Provence-Alpes-Côte d’Azur', 43.95, 6.2, []], ['corse', 'Corse', 42.15, 9.08, ['La Corse']],
-]) lieu(id, n, 'region', lat, lon, 4, a);
-lieu('metropole', 'France', 'groupe', 47.0, 2.5, 1, [], { zx: 3 });
+for (const [id, n, lat, lon] of [
+  ['hauts-de-france', 'Hauts-de-France', 50.0, 2.75], ['normandie', 'Normandie', 49.0, 0.1],
+  ['ile-de-france', 'Île-de-France', 48.55, 2.6], ['grand-est', 'Grand Est', 48.75, 5.6], ['bretagne', 'Bretagne', 48.15, -2.9],
+  ['pays-de-la-loire', 'Pays de la Loire', 47.35, -0.75], ['centre-val-de-loire', 'Centre-Val de Loire', 47.4, 1.7],
+  ['bourgogne-franche-comte', 'Bourgogne-Franche-Comté', 47.2, 4.75], ['nouvelle-aquitaine', 'Nouvelle-Aquitaine', 45.2, 0.2],
+  ['auvergne-rhone-alpes', 'Auvergne-Rhône-Alpes', 45.35, 4.6], ['occitanie', 'Occitanie', 43.75, 2.2],
+  ['provence-alpes-cote-d-azur', 'Provence-Alpes-Côte d’Azur', 43.95, 6.2], ['corse', 'Corse', 42.15, 9.08],
+]) lieu(id, n, 'region', lat, lon, 4);
+lieu('metropole', 'France', 'groupe', 47.0, 2.5, 1, { zx: 3 });
 // Montagnes, sommets, fleuves, mers
-lieu('alpes', 'Alpes', 'mont', 45.4, 6.7, 3, ['Les Alpes']);
-lieu('pyrenees', 'Pyrénées', 'mont', 42.75, 0.6, 3, ['Les Pyrénées']);
-lieu('jura', 'Jura', 'mont', 46.75, 6.15, 3, ['Le Jura']);
-lieu('vosges', 'Vosges', 'mont', 48.15, 6.95, 3, ['Les Vosges']);
-lieu('massif-central', 'Massif central', 'mont', 45.25, 3.0, 3, ['Le Massif central']);
-lieu('mont-blanc', 'Mont Blanc', 'sommet', 45.83, 6.865, 3, ['Le mont Blanc']);
-lieu('seine', 'Seine', 'fleuve', 49.2, 1.2, 4, ['La Seine']);
-lieu('loire', 'Loire', 'fleuve', 47.35, 0.4, 4, ['La Loire']);
-lieu('rhone', 'Rhône', 'fleuve', 44.4, 4.72, 4, ['Le Rhône']);
-lieu('garonne', 'Garonne', 'fleuve', 44.3, 0.45, 4, ['La Garonne']);
-lieu('manche', 'Manche', 'mer', 50.0, -2.0, 3, ['La Manche']);
-lieu('mer-du-nord', 'Mer du Nord', 'mer', 55.5, 3.5, 2, ['La mer du Nord']);
-lieu('atlantique', 'Océan Atlantique', 'mer', 46.0, -7.5, 2, ["L'océan Atlantique"]);
-lieu('mediterranee', 'Mer Méditerranée', 'mer', 42.3, 5.2, 2, ['La mer Méditerranée']);
-lieu('ocean-indien', 'Océan Indien', 'mer', -8.0, 75.0, 2, ["L'océan Indien"]);
-lieu('pacifique', 'Océan Pacifique', 'mer', 2.0, -128.0, 1, []);
-lieu('caraibes', 'Mer des Caraïbes', 'mer', 15.0, -72.0, 2, []);
-lieu('mozambique', 'Canal du Mozambique', 'mer', -18.0, 41.0, 3, []);
+lieu('alpes', 'Alpes', 'mont', 45.4, 6.7, 3);
+lieu('pyrenees', 'Pyrénées', 'mont', 42.75, 0.6, 3);
+lieu('jura', 'Jura', 'mont', 46.75, 6.15, 3);
+lieu('vosges', 'Vosges', 'mont', 48.15, 6.95, 3);
+lieu('massif-central', 'Massif central', 'mont', 45.25, 3.0, 3);
+lieu('mont-blanc', 'Mont Blanc', 'sommet', 45.83, 6.865, 3);
+lieu('seine', 'Seine', 'fleuve', 49.2, 1.2, 4);
+lieu('loire', 'Loire', 'fleuve', 47.35, 0.4, 4);
+lieu('rhone', 'Rhône', 'fleuve', 44.4, 4.72, 4);
+lieu('garonne', 'Garonne', 'fleuve', 44.3, 0.45, 4);
+lieu('manche', 'Manche', 'mer', 50.0, -2.0, 3);
+lieu('mer-du-nord', 'Mer du Nord', 'mer', 55.5, 3.5, 2);
+lieu('atlantique', 'Océan Atlantique', 'mer', 46.0, -7.5, 2);
+lieu('mediterranee', 'Mer Méditerranée', 'mer', 42.3, 5.2, 2);
+lieu('ocean-indien', 'Océan Indien', 'mer', -8.0, 75.0, 2);
+lieu('pacifique', 'Océan Pacifique', 'mer', 2.0, -128.0, 1);
+lieu('caraibes', 'Mer des Caraïbes', 'mer', 15.0, -72.0, 2);
+lieu('mozambique', 'Canal du Mozambique', 'mer', -18.0, 41.0, 3);
 // Villes et sites
-for (const [id, n, lat, lon, z, a] of [
-  ['paris', 'Paris', 48.857, 2.352, 2, ['Paris', 'Le musée d\'Orsay', 'Le musée du Louvre']],
-  ['lyon', 'Lyon', 45.764, 4.836, 3, ['Lyon']], ['marseille', 'Marseille', 43.297, 5.37, 3, ['Marseille', 'Marseille-Fos']],
-  ['lille', 'Lille', 50.629, 3.057, 3, ['Lille']], ['toulouse', 'Toulouse', 43.605, 1.444, 3, ['Toulouse']], ['bordeaux', 'Bordeaux', 44.838, -0.579, 3, ['Bordeaux']],
-  ['nantes', 'Nantes', 47.218, -1.554, 3, ['Nantes']], ['nice', 'Nice', 43.71, 7.262, 3, ['Nice']], ['strasbourg', 'Strasbourg', 48.573, 7.752, 3, ['Strasbourg']],
-  ['rennes', 'Rennes', 48.117, -1.678, 3, ['Rennes']], ['montpellier', 'Montpellier', 43.611, 3.877, 4, ['Montpellier']],
-  ['reims', 'Reims', 49.258, 4.032, 4, ['Reims']], ['orleans', 'Orléans', 47.903, 1.909, 4, ['Orléans']],
-  ['versailles', 'Versailles', 48.805, 2.12, 5, ['Versailles', 'Le château de Versailles']], ['saint-denis', 'Saint-Denis', 48.936, 2.354, 5, ['Saint-Denis']],
-  ['le-havre', 'Le Havre', 49.494, 0.108, 4, ['Le Havre']],
-  ['dunkerque', 'Dunkerque', 51.034, 2.377, 4, ['Dunkerque']], ['quimper', 'Quimper', 47.996, -4.102, 4, ['Quimper']],
-  ['la-rochelle', 'La Rochelle', 46.16, -1.151, 4, ['La Rochelle']],
-  ['grenoble', 'Grenoble', 45.189, 5.725, 4, ['Grenoble']], ['clermont', 'Clermont-Ferrand', 45.777, 3.087, 4, ['Clermont-Ferrand']],
-  ['saint-etienne', 'Saint-Étienne', 45.44, 4.387, 4, ['Saint-Étienne']], ['toulon', 'Toulon', 43.124, 5.928, 4, ['Toulon']],
-  ['avignon', 'Avignon', 43.949, 4.806, 4, ['Avignon', 'Le Palais des Papes']],
-  ['limoges', 'Limoges', 45.834, 1.261, 4, ['Limoges']], ['perpignan', 'Perpignan', 42.689, 2.895, 4, ['Perpignan']], ['besancon', 'Besançon', 47.238, 6.024, 4, ['Besançon']],
-]) lieu(id, n, 'ville', lat, lon, z, a);
-for (const [id, n, lat, lon, z, a] of [
-  ['mont-saint-michel', 'Mont-Saint-Michel', 48.636, -1.511, 4, ['Le Mont-Saint-Michel']], ['lascaux', 'Grotte de Lascaux', 45.054, 1.168, 4, ['À la grotte de Lascaux']],
-  ['debarquement', 'Plages du débarquement', 49.37, -0.75, 4, []],
-  ['kourou', 'Kourou', 5.16, -52.65, 4, ['Kourou']], ['cayenne', 'Cayenne', 4.922, -52.313, 4, ['Cayenne']], ['fort-de-france', 'Fort-de-France', 14.616, -61.059, 5, ['Fort-de-France']],
-  ['bruxelles', 'Bruxelles', 50.85, 4.352, 4, ['Bruxelles']], ['luxembourg', 'Luxembourg', 49.612, 6.132, 4, ['Luxembourg']],
-  ['francfort', 'Francfort', 50.111, 8.682, 4, ['Francfort']],
-]) lieu(id, n, id === 'debarquement' || id === 'mont-saint-michel' || id === 'lascaux' ? 'site' : 'ville', lat, lon, z, a);
+for (const [id, n, lat, lon, z] of [
+  ['paris', 'Paris', 48.857, 2.352, 2],
+  ['lyon', 'Lyon', 45.764, 4.836, 3], ['marseille', 'Marseille', 43.297, 5.37, 3],
+  ['lille', 'Lille', 50.629, 3.057, 3], ['toulouse', 'Toulouse', 43.605, 1.444, 3], ['bordeaux', 'Bordeaux', 44.838, -0.579, 3],
+  ['nantes', 'Nantes', 47.218, -1.554, 3], ['nice', 'Nice', 43.71, 7.262, 3], ['strasbourg', 'Strasbourg', 48.573, 7.752, 3],
+  ['rennes', 'Rennes', 48.117, -1.678, 3], ['montpellier', 'Montpellier', 43.611, 3.877, 4],
+  ['reims', 'Reims', 49.258, 4.032, 4], ['orleans', 'Orléans', 47.903, 1.909, 4],
+  ['versailles', 'Versailles', 48.805, 2.12, 5], ['saint-denis', 'Saint-Denis', 48.936, 2.354, 5],
+  ['le-havre', 'Le Havre', 49.494, 0.108, 4],
+  ['dunkerque', 'Dunkerque', 51.034, 2.377, 4], ['quimper', 'Quimper', 47.996, -4.102, 4],
+  ['la-rochelle', 'La Rochelle', 46.16, -1.151, 4],
+  ['grenoble', 'Grenoble', 45.189, 5.725, 4], ['clermont', 'Clermont-Ferrand', 45.777, 3.087, 4],
+  ['saint-etienne', 'Saint-Étienne', 45.44, 4.387, 4], ['toulon', 'Toulon', 43.124, 5.928, 4],
+  ['avignon', 'Avignon', 43.949, 4.806, 4],
+  ['limoges', 'Limoges', 45.834, 1.261, 4], ['perpignan', 'Perpignan', 42.689, 2.895, 4], ['besancon', 'Besançon', 47.238, 6.024, 4],
+]) lieu(id, n, 'ville', lat, lon, z);
+for (const [id, n, lat, lon, z] of [
+  ['mont-saint-michel', 'Mont-Saint-Michel', 48.636, -1.511, 4], ['lascaux', 'Grotte de Lascaux', 45.054, 1.168, 4],
+  ['debarquement', 'Plages du débarquement', 49.37, -0.75, 4],
+  ['kourou', 'Kourou', 5.16, -52.65, 4], ['cayenne', 'Cayenne', 4.922, -52.313, 4], ['fort-de-france', 'Fort-de-France', 14.616, -61.059, 5],
+  ['bruxelles', 'Bruxelles', 50.85, 4.352, 4], ['luxembourg', 'Luxembourg', 49.612, 6.132, 4],
+  ['francfort', 'Francfort', 50.111, 8.682, 4],
+]) lieu(id, n, id === 'debarquement' || id === 'mont-saint-michel' || id === 'lascaux' ? 'site' : 'ville', lat, lon, z);
 // Repères étrangers (pièges fréquents)
-lieu('madagascar', 'Madagascar', 'pays', -19.5, 46.7, 2, ['Madagascar']);
-lieu('bresil', 'Brésil', 'pays', -3.0, -53.5, 2, []);
-lieu('suriname', 'Suriname', 'pays', 4.1, -55.9, 3, []);
+lieu('madagascar', 'Madagascar', 'pays', -19.5, 46.7, 2);
+lieu('bresil', 'Brésil', 'pays', -3.0, -53.5, 2);
+lieu('suriname', 'Suriname', 'pays', 4.1, -55.9, 3);
 for (const [id, n, lat, lon] of [['espagne', 'Espagne', 40.2, -3.7], ['italie', 'Italie', 42.8, 12.5], ['suisse', 'Suisse', 46.8, 8.2], ['allemagne', 'Allemagne', 50.9, 10.2],
   ['belgique', 'Belgique', 50.6, 4.6], ['royaume-uni', 'Royaume-Uni', 52.6, -1.5]]) lieu(id, n, 'pays', lat, lon, 3);
 
@@ -179,7 +179,7 @@ const VUES = {
   const lieux = {};
   for (const l of L) {
     const b = boites[l.id];
-    lieux[l.id] = { n: l.n, t: l.t, x: r(X(l.lon < LON0 ? l.lon + 360 : l.lon)), y: r(Y(l.lat)), z: l.z, ...(l.zx && { zx: l.zx }), ...(l.gauche && { gauche: 1 }), ...(l.s && { s: l.s }), ...(l.g && { g: l.g }), ...(l.a.length && { a: l.a }),
+    lieux[l.id] = { n: l.n, t: l.t, x: r(X(l.lon < LON0 ? l.lon + 360 : l.lon)), y: r(Y(l.lat)), z: l.z, ...(l.zx && { zx: l.zx }), ...(l.gauche && { gauche: 1 }), ...(l.s && { s: l.s }), ...(l.g && { g: l.g }),
       ...(b && l.t !== 'mer' && { b: [r(X(b[0])), r(Y(b[3])), r(X(b[2])), r(Y(b[1]))] }) };
   }
   for (const id of Object.keys(formes)) if (!lieux[id]) throw new Error('forme sans lieu : ' + id);

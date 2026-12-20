@@ -10,13 +10,17 @@ const THEMES = [
 const DUREE = 45 * 60 * 1000, SEUIL = 32;
 const themeDe = n => THEMES.findIndex(t => n in t[1]);
 const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
-// Un choix est un texte, ou [texte, note, « #date »] : une mauvaise réponse peut porter une note (« Débarquement en Normandie »),
-// et tout choix un lien vers une date de la frise (« #debarquement », « #- » pour aucune)
-const choixLu = x => { const [t, ...r] = [].concat(x); return { t, note: r.find(s => !s.startsWith('#')), lien: r.find(s => s.startsWith('#'))?.slice(1) }; };
+// Un choix est un texte, ou [texte, note, liens] : une mauvaise réponse peut porter une note (« Débarquement en Normandie »),
+// et tout choix des liens, vers une date de la frise (« #debarquement », « #- » pour aucune) ou un lieu de la carte (« @normandie »).
+// Les lieux après le premier, sur la bonne réponse, sont des repères montrés avec elle (la région d'un chef-lieu…)
+const choixLu = x => {
+  const [t, ...r] = [].concat(x), lieux = r.filter(s => s.startsWith('@')).map(s => s.slice(1));
+  return { t, note: r.find(s => !/^[#@]/.test(s)), date: r.find(s => s.startsWith('#'))?.slice(1), lieu: lieux[0], reperes: lieux.slice(1) };
+};
 const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) => {
-  const cs = [a, ...w].map(choixLu);
-  return { id: hash(t), n, t, a: cs[0].t, w: cs.slice(1).map(c => c.t), no: Object.fromEntries(cs.filter(c => c.note).map(c => [c.t, c.note])),
-    lien: Object.fromEntries(cs.filter(c => c.lien).map(c => [c.t, c.lien])), p, e, m, th: themeDe(n), sit: n.startsWith('sit') };
+  const cs = [a, ...w].map(choixLu), par = k => Object.fromEntries(cs.filter(c => c[k]).map(c => [c.t, c[k]]));
+  return { id: hash(t), n, t, a: cs[0].t, w: cs.slice(1).map(c => c.t), no: par('note'), date: par('date'), lieu: par('lieu'), reperes: cs[0].reperes,
+    p, e, m, th: themeDe(n), sit: n.startsWith('sit') };
 });
 const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 

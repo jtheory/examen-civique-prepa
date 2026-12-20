@@ -234,7 +234,7 @@ window.CONNAISSANCES = [
 ["geo","Quel est le chef-lieu de la région Auvergne-Rhône-Alpes ?",["Lyon","@lyon","@auvergne-rhone-alpes"],[["Grenoble","@grenoble"],["Clermont-Ferrand","@clermont"],["Saint-Étienne","@saint-etienne"]],"51",""],
 ["geo","Quel est le chef-lieu de la région Bretagne ?",["Rennes","@rennes","@bretagne"],["Brest",["Nantes","Chef-lieu des Pays de la Loire","@nantes"],["Quimper","@quimper"]],"21",""],
 ["geo","Quel est le chef-lieu de la région Provence-Alpes-Côte d'Azur ?",["Marseille","@marseille","@provence-alpes-cote-d-azur"],[["Nice","@nice"],["Toulon","@toulon"],["Avignon","@avignon"]],"21",""],
-["geo","Quel est le 101ème département français depuis 2011 ?",["Mayotte","@mayotte"],[["La Guyane","@guyane"],["La Réunion","@reunion"],["La Nouvelle-Calédonie","Collectivité à statut particulier, pas un département","@nouvelle-caledonie"]],"19",""],
+["geo","Quel est le 101ème département français depuis 2011 ?",["Mayotte","@mayotte"],[["La Guyane","Département d'outre-mer, mais plus ancien","@guyane"],["La Réunion","Département d'outre-mer, mais plus ancien","@reunion"],["La Nouvelle-Calédonie","Collectivité à statut particulier, pas un département","@nouvelle-caledonie"]],"19, 20","Le département le plus récent, créé en 2011. 101 départements : 96 en métropole et 5 en outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte)."],
 ["geo","Quelle région française est réputée pour ses stations de ski ?",["Les Alpes","@alpes"],["Les Landes","Le Bassin parisien","Les Ardennes"],"51",""],
 ["geo","Quel fleuve traverse Paris ?",["La Seine","@seine","@paris"],[["La Loire","Le plus long fleuve","@loire"],["Le Rhône","Traverse Lyon","@rhone"],["La Garonne","Traverse Toulouse et Bordeaux","@garonne"]],"51",""],
 

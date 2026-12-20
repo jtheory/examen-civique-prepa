@@ -340,7 +340,7 @@ function frise() {
       cat = c; filtres.querySelectorAll('.cb').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); grande.filtrer(c); remplir();
     } }, t)));
   remplir();
-  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Les dates du Livret du citoyen. Touchez une date pour la voir en détail ; glissez pour vous déplacer, pincez pour zoomer.'),
+  page(h('h1', {}, 'Frise des dates'), h('p', { class: 'small soft' }, 'Faites défiler les années ; pincez ou touchez + et − pour zoomer. Touchez une date pour la voir en détail.'),
     filtres, grande,
     h('h2', {}, 'Les jours de l’année'),
     h('div', { class: 'carte jours' }, F.JOURS.map(([jour, t, p, an, c]) => {
@@ -348,6 +348,14 @@ function frise() {
       return h('button', { class: 'jour', type: 'button', onclick: () => voir(e) }, h('b', {}, jour), h('span', {}, t, h('span', { class: 'small soft bloc' }, `Sur la frise : ${e.date} · p. ${p}`)));
     })),
     h('details', { class: 'carte' }, h('summary', {}, 'Liste des dates\u00a0', nb), h('table', { class: 'dates' }, liste)));
+  // La frise remplit l'écran jusqu'aux boutons d'époque, juste au-dessus de la barre de navigation
+  const plan = grande.querySelector('.frise-plan'), epoques = grande.querySelector('.puces');
+  const ajuster = () => {
+    if (!plan.isConnected) return removeEventListener('resize', ajuster);
+    const bas = innerHeight - document.querySelector('nav').offsetHeight - epoques.offsetHeight - 14;
+    plan.style.setProperty('--h', Math.max(320, bas - (plan.getBoundingClientRect().top + scrollY)) + 'px');
+  };
+  ajuster(); addEventListener('resize', ajuster);
 }
 
 // ── À propos ────────────────────────────────────────────

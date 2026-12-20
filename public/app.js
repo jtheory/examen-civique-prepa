@@ -206,7 +206,9 @@ function session() {
     }
   };
   pageJeu(entete, h('p', { class: 'tag' }, THEMES[q.th][0] + (q.sit ? ' · Mise en situation' : '')), h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), zone);
-  if (S.opt.voix) zone.append(h('div', { class: 'say' }, h('p', {}, h('b', {}, 'Dites votre réponse à voix haute.')), h('p', { class: 'small' }, q.sit ? 'Que dit la règle, et pourquoi ?' : q.m ? 'Plusieurs réponses sont possibles : donnez au moins un exemple.' : 'Soyez précis, comme si vous répondiez à un examinateur.')), btn('Voir les choix', montrer, 'main'));
+  const propositions = /proposition/i.test(q.t); // « Quelle proposition est correcte ? » : la réponse dépend des choix
+  const aide = q.sit ? 'Que dit la règle, et pourquoi ?' : q.m ? 'Plusieurs réponses sont possibles : donnez au moins un exemple.' : propositions && 'Dites-le à voix haute.';
+  if (S.opt.voix) zone.append(h('div', { class: 'say' }, h('p', {}, h('b', {}, propositions && !q.sit ? 'Que savez-vous sur ce sujet ?' : 'Dites votre réponse à voix haute.')), aide && h('p', { class: 'small' }, aide)), btn('Voir les choix', montrer, 'main'));
   else montrer();
 }
 function finSession() {

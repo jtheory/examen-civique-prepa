@@ -40,6 +40,9 @@ for (const [notion, texte, brute, brutes, page] of toutes) {
   const bonne = [].concat(brute)[0], mauvaises = brutes.map(x => [].concat(x)[0]);
   const carte = [].concat(brute).some(s => s.startsWith('@')), frise = !carte && annees(bonne).length > 0;
   verifierChoix(brute, true, texte, frise, carte);
+  // Une question sur une année (« Pourquoi l'année 1958… ») montre la frise : la bonne réponse pointe vers sa date
+  const aq = annees(texte).filter(a => E.some(e => e.an === a));
+  if (!carte && aq.length && ![].concat(brute).some(s => s.startsWith('#'))) erreur(`la question cite ${aq[0]}, que la frise a : lien manquant sur la bonne réponse (« #- » si aucune date ne correspond)`, texte);
   for (const x of brutes) verifierChoix(x, false, texte, frise, carte);
   parNotion[notion] = (parNotion[notion] || 0) + 1;
   if (mauvaises.length !== 3) erreur('il faut 3 mauvaises réponses', texte);

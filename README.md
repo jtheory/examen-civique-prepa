@@ -6,6 +6,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 
 - **Entraînement** : on répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
 - **Après chaque réponse**, les mauvaises réponses qui désignent autre chose (une date, une personne, une institution…) affichent ce qu'elles sont vraiment : « Le 6 juin 1944 — Débarquement en Normandie ».
+- **Carte** : la métropole (régions, fleuves, montagnes, mers, villes) et l'outre-mer, avec seulement ce que demandent les questions. Après une question de géographie, la carte zoome sur la bonne réponse (et sur votre choix s'il était faux) ; un « atlas » montre chaque zone d'outre-mer.
 - **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
 - **Ambiance** : « Sobre » par défaut (ni animation ni son) ; « Ludique » fête les bonnes réponses (confettis, sons synthétisés, score qui défile après l'examen blanc avec des points bonus au-delà de 32). Réglable dans Entraînement ou Infos ; les animations respectent le réglage « réduire les animations » du téléphone.
 
@@ -31,8 +32,10 @@ public/               le site, publié tel quel
   scenarios.js        mises en situation
   app.js              l'application
   fete.js             ambiance ludique : animations et sons
+  carte.js            données de la carte (générées, voir scripts/construire-carte.js)
+  carte-vue.js        affichage de la carte : zoom, gestes, lien avec les questions
   sw.js               fonctionnement hors connexion
-scripts/              vérification des questions
+scripts/              vérification des questions, construction de la carte
 sources/              documents de travail (non versionnés)
 ```
 
@@ -51,3 +54,7 @@ node scripts/verifier-questions.js
 Netlify publie le dossier `public` (voir `netlify.toml`). Si un fichier est ajouté ou renommé dans `public`, mettre à jour la liste de `sw.js`.
 
 Attention : l'identifiant d'une question dépend de son intitulé. Modifier un intitulé efface les progrès enregistrés pour cette question.
+
+## Carte
+
+Données [Natural Earth](https://www.naturalearthdata.com/) (domaine public). Pour reconstruire `public/carte.js`, suivre l'en-tête de `scripts/construire-carte.js`. Les lieux et les intitulés de réponses qui les désignent sont définis dans ce script.

@@ -85,6 +85,7 @@ function accueil() {
       : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev).slice(0, 20)), 'fort')
         : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS).slice(0, 10)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
+    mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
@@ -160,11 +161,13 @@ function session() {
       bs.forEach((b, i) => { b.disabled = true; const n = note(q, opts[i]); if (n) b.firstChild.append(n); if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
       const serie = FETE.on() && juste && ses.serie >= 3 && h('p', { class: 'serie' }, `${ses.serie} bonnes réponses d’affilée`);
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
+      const lieux = CarteVue.pour(q), plan = lieux && CarteVue.creer({ focus: lieux, choix: o });
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
       else if (S.opt.voix) suites.replaceChildren(fb, h('div', { class: 'duo' }, btn('À revoir', () => suite(true, false)), btn('Je la savais', () => { FETE.jouer('savais'); suite(true, true); }, 'main')));
       else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
       if (juste) { FETE.jouer(ses.serie % 5 ? 'juste' : 'serie'); FETE.pop(bs[opts.indexOf(q.a)]); FETE.eclat(bs[opts.indexOf(q.a)], ses.serie % 5 ? 16 : 32); FETE.pop(serie); }
       else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }
+      if (plan) fb.after(plan);
       suites.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   };
@@ -214,6 +217,7 @@ function correction(X) {
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t),
     h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o, note(q, o)), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
     h('div', { class: 'fb ' + e, role: 'status' }, h('p', {}, h('b', {}, { ok: 'C’est juste.', ko: 'Ce n’est pas la bonne réponse.', n: 'Vous n’avez pas choisi de réponse.' }[e])), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q))),
+    CarteVue.pour(q) && CarteVue.creer({ focus: CarteVue.pour(q), choix: it.r }),
     btn(X.file.length ? 'Question suivante' : 'Voir le résultat', suite, 'main'));
   if (frais && e === 'ok') { FETE.jouer('juste'); FETE.pop(app.querySelector('.opt.good')); FETE.eclat(app.querySelector('.opt.good')); }
   else if (frais && e === 'ko') { FETE.jouer('faux'); FETE.secouer(app.querySelector('.opt.bad')); }
@@ -279,6 +283,26 @@ function resultat() {
     rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse', r && note(q, r)), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
 }
 
+// ── Carte ───────────────────────────────────────────────
+function carte() {
+  const grande = CarteVue.creer({ libre: true, vue: 'metropole' });
+  // L'outre-mer, une petite carte par zone, comme dans un atlas
+  const ZONES = [
+    ['antilles', 'Antilles', 'Mer des Caraïbes', [['Guadeloupe', 'drom'], ['Martinique', 'drom'], ['Saint-Martin', 'com'], ['Saint-Barthélemy', 'com']]],
+    ['guyane', 'Guyane', 'Amérique du Sud, frontière avec le Brésil', [['Guyane', 'drom']]],
+    ['ocean-indien', 'Océan Indien', 'Près de Madagascar', [['Mayotte', 'drom'], ['La Réunion', 'drom']]],
+    ['saint-pierre', 'Saint-Pierre-et-Miquelon', 'Atlantique Nord, près du Canada', [['Saint-Pierre-et-Miquelon', 'com']]],
+    ['pacifique', 'Nouvelle-Calédonie et Wallis', 'Océan Pacifique', [['Nouvelle-Calédonie', 'com'], ['Wallis-et-Futuna', 'com']]],
+    ['polynesie', 'Polynésie française', 'Océan Pacifique, avec Tahiti', [['Polynésie française', 'com']]],
+  ];
+  page(h('h1', {}, 'Carte'), h('p', { class: 'small soft' }, 'Seulement ce que demandent les questions. Glissez pour vous déplacer, pincez pour zoomer.'), grande,
+    h('h2', {}, 'L’outre-mer d’un coup d’œil'),
+    h('div', { class: 'atlas' }, ZONES.map(([vue, titre, ou, terrs]) => h('button', { class: 'zone', type: 'button', onclick: () => { grande.aller(vue); grande.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+      CarteVue.creer({ vue, mini: true, noms: terrs.length > 1 }), h('b', {}, titre), h('span', { class: 'small soft' }, ou),
+      h('span', { class: 'terrs' }, terrs.map(([n, s]) => h('span', {}, h('i', { class: s }), n)))))),
+    h('p', { class: 'legende-carte' }, h('span', {}, h('i', { class: 'drom' }), 'Département et région d’outre-mer'), h('span', {}, h('i', { class: 'com' }), 'Collectivité (la Nouvelle-Calédonie a un statut particulier)')));
+}
+
 // ── À propos ────────────────────────────────────────────
 function infos() {
   const a = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
@@ -303,7 +327,7 @@ function infos() {
 }
 
 // ── Navigation ──────────────────────────────────────────
-const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'infos': infos };
+const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'infos': infos };
 function rendre() {
   const r = location.hash.slice(2).split('/')[0];
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#/' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

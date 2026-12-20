@@ -72,3 +72,39 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .seuil{position:absolute;left:80%;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .legende{display:flex;justify-content:space-between;font-size:.9rem;color:var(--soft);margin-top:.4rem}.etiq{font-weight:800;color:var(--midtxt)}
 .serie{font-weight:700;color:var(--ok);display:inline-block}.bravo{font-size:1.3rem;font-weight:800;color:var(--ok)}
+/* Carte */
+:root{--eau:#dbe6f6;--etr:#eee8d8;--etrbord:#d6cdb6;--fr:#fff;--frbord:#b7c1dc;--halo:rgba(255,255,255,.9);--mer:#3d67b5;--relief:#9a6b37}
+@media(prefers-color-scheme:dark){:root{--eau:#0b1430;--etr:#22305a;--etrbord:#2f3f70;--fr:#3a4f8e;--frbord:#6a7fc0;--halo:rgba(11,20,48,.9);--mer:#8fb0ff;--relief:#e3c597}}
+.carte-bloc{margin:1rem 0}
+.carte-plan{position:relative;aspect-ratio:1/.85;max-height:70vh;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--eau)}
+.carte-plan svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.carte-plan.libre svg,.plein svg{touch-action:none;cursor:grab}
+.cb{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;font-size:1.05rem;padding:0 .6rem}
+.grand-b{position:absolute;right:.5rem;top:.5rem}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}.puces .cb{font-size:.88rem;font-weight:600;border-radius:999px;padding:0 .85rem;min-height:36px}
+.puces [aria-pressed=true]{background:var(--plein);color:var(--on);border-color:var(--plein)}
+.legende-carte{display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.82rem;color:var(--soft);margin:.4rem 0 0}.legende-carte i{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;border:2px solid var(--accent);margin-right:.35rem;vertical-align:-.1rem}.legende-carte .com{border-style:dashed}
+.carte-bloc.plein{position:fixed;inset:0;z-index:10;margin:0;background:var(--bg);display:flex;flex-direction:column;padding:calc(.6rem + env(safe-area-inset-top)) max(.6rem,env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left))}
+.plein .carte-plan{flex:1;aspect-ratio:auto;max-height:none}.carte-ouverte{overflow:hidden}
+.plan .eau{fill:var(--eau)}.plan .etr{fill:var(--etr);stroke:var(--etrbord);stroke-width:.7;vector-effect:non-scaling-stroke}
+.plan :is(.f-region,.f-terr){fill:var(--fr);stroke:var(--frbord);stroke-width:.8;vector-effect:non-scaling-stroke}
+.plan .f-mer{fill:transparent}.plan .f-mont{fill:var(--relief);opacity:.22}
+.plan .f-fleuve{fill:none;stroke:var(--mer);stroke-width:1.5;vector-effect:non-scaling-stroke;opacity:.8}.plan[data-n="1"] .f-fleuve{display:none}
+.plan :is(.f-region,.f-terr).ctx{fill:var(--tint)}
+.plan :is(.f-region,.f-terr,.f-mer).bon{fill:var(--okbg);stroke:var(--ok);stroke-width:2}.plan :is(.f-region,.f-terr,.f-mer).faux{fill:var(--kobg);stroke:var(--ko);stroke-width:2}
+.plan .f-mer:is(.bon,.faux){fill-opacity:.75}.plan .f-mont.bon{fill:var(--ok);opacity:.4}.plan .f-mont.faux{fill:var(--ko);opacity:.35}
+.plan .f-fleuve.bon{stroke:var(--ok);stroke-width:3.5;opacity:1}.plan .f-fleuve.faux{stroke:var(--ko);stroke-width:3;opacity:1}
+.plan text{font:600 11.5px system-ui,-apple-system,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}
+.plan .l-mer text{font-style:italic;font-weight:500;fill:var(--mer)}.plan .l-mont text{font-style:italic;fill:var(--relief)}
+.plan .l-region text{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;fill:var(--soft)}
+.plan :is(.l-pays,.l-ile) text{font-weight:500;fill:var(--soft)}.plan :is(.l-terr,.l-groupe) text{font-weight:700}
+.plan .pt{fill:var(--ink)}.plan .l-sommet .pt{fill:var(--relief)}.plan .l-ile .pt{fill:var(--soft)}
+.plan .l-terr .pt{fill:none;stroke:var(--accent);stroke-width:2}.plan .l-terr.com .pt{stroke-dasharray:3.5 2.5}.plan .l-terr.grand .pt{display:none}
+.plan[data-n="1"] :is(.z2,.z3,.z4,.z5),.plan[data-n="2"] :is(.z3,.z4,.z5),.plan[data-n="3"] :is(.z4,.z5),.plan[data-n="4"] .z5,.plan:is([data-n="3"],[data-n="4"],[data-n="5"]) .zx3{display:none}
+.plan:not([data-n="1"]) .zx2{display:none}.plan .l.vu{display:inline}.plan.sans-terr .l-terr text{display:none}.zone .plan text{font-size:10px}.plan .l.cache{display:none}
+.plan .l-terr.autre .pt{stroke-width:3}.plan .l.autre text{font-weight:700}
+.plan .l.bon text{fill:var(--ok);font-size:13.5px;font-weight:800}.plan .l.faux text{fill:var(--ko);font-size:12.5px;font-weight:700}
+.plan .l.bon .pt{fill:var(--ok);stroke:var(--ok)}.plan .l.faux .pt{fill:var(--ko);stroke:var(--ko)}.plan .l-terr:is(.bon,.faux) .pt{fill:none;stroke-width:3}
+.atlas{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.zone{display:flex;flex-direction:column;gap:.15rem;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.5rem .5rem .7rem}
+.zone .carte-bloc{margin:0 0 .3rem}.zone .carte-plan{aspect-ratio:1/.8;border-radius:11px;pointer-events:none}.zone b{line-height:1.25}.zone>.small{line-height:1.3}
+.terrs{display:flex;flex-direction:column;font-size:.85rem;margin-top:.2rem}.terrs i,.legende-carte i{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;border:2px solid var(--accent);margin-right:.35rem;vertical-align:-.08rem}.terrs .com,.legende-carte .com{border-style:dashed}

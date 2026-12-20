@@ -8,7 +8,9 @@ const vues = new Set(), parNotion = {};
 let erreurs = 0, plusLongue = 0;
 const erreur = (m, t) => { erreurs++; console.error(`ERREUR ${m} : ${t}`); };
 
-for (const [notion, texte, bonne, mauvaises, page] of toutes) {
+for (const [notion, texte, bonne, brutes, page] of toutes) {
+  const mauvaises = brutes.map(x => [].concat(x)[0]);
+  for (const x of brutes) if (Array.isArray(x) && (x.length !== 2 || !x[1])) erreur('note de mauvaise réponse mal formée', texte);
   parNotion[notion] = (parNotion[notion] || 0) + 1;
   if (mauvaises.length !== 3) erreur('il faut 3 mauvaises réponses', texte);
   if (new Set([bonne, ...mauvaises].map(x => x.toLowerCase())).size !== mauvaises.length + 1) erreur('choix en double', texte);

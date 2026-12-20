@@ -10,8 +10,9 @@ const THEMES = [
 const DUREE = 45 * 60 * 1000, SEUIL = 32;
 const themeDe = n => THEMES.findIndex(t => n in t[1]);
 const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+// Une mauvaise réponse peut porter une note : ["Le 6 juin 1944", "Débarquement en Normandie"]
 const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) =>
-  ({ id: hash(t), n, t, a, w, p, e, m, th: themeDe(n), sit: n.startsWith('sit') }));
+  ({ id: hash(t), n, t, a, w: w.map(x => [].concat(x)[0]), no: Object.fromEntries(w.filter(Array.isArray)), p, e, m, th: themeDe(n), sit: n.startsWith('sit') }));
 const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 
 // ── Sauvegarde locale ───────────────────────────────────
@@ -51,6 +52,7 @@ const aller = r => { if (location.hash === '#/' + r) rendre(); else location.has
 const fermer = (nom, f) => h('button', { class: 'fermer', type: 'button', 'aria-label': nom, onclick: f }, '✕');
 const page = (...k) => { document.body.classList.remove('jeu'); app.replaceChildren(...k.flat().filter(Boolean)); scrollTo(0, 0); app.focus({ preventScroll: true }); };
 const pageJeu = (...k) => { page(...k); document.body.classList.add('jeu'); }; // sans la barre de navigation
+const note = (q, o) => o !== q.a && q.no[o] && h('span', { class: 'onote' }, q.no[o]); // ce que désigne vraiment une mauvaise réponse
 const ref = q => q.p ? `Livret du citoyen, p. ${q.p}` : 'Hors livret';
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -152,7 +154,7 @@ function session() {
     function repondre(o) {
       const juste = o === q.a;
       ses.serie = juste ? (ses.serie || 0) + 1 : 0;
-      bs.forEach((b, i) => { b.disabled = true; if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
+      bs.forEach((b, i) => { b.disabled = true; const n = note(q, opts[i]); if (n) b.firstChild.append(n); if (opts[i] === q.a) { b.classList.add('good'); b.append(h('small', {}, 'Bonne réponse')); } else if (opts[i] === o) { b.classList.add('bad'); b.append(h('small', {}, 'Votre choix')); } });
       const serie = FETE.on() && juste && ses.serie >= 3 && h('p', { class: 'serie' }, `${ses.serie} bonnes réponses d’affilée`);
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
@@ -207,7 +209,7 @@ function correction(X) {
   const suite = () => { X.fin += Date.now() - X.pause; X.pause = X.montre = null; sauver(); examen(); };
   pageJeu(entete(X, h('span', { class: 'time' }, mmss(X.fin - X.pause), h('span', { class: 'small soft' }, ' en pause')), X.montre),
     h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t),
-    h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
+    h('div', { class: 'opts' }, it.o.map(o => h('div', { class: 'opt fixe ' + (o === q.a ? 'good' : o === it.r ? 'bad' : '') }, h('span', {}, o, note(q, o)), o === q.a ? h('small', {}, 'Bonne réponse') : o === it.r && h('small', {}, 'Votre choix')))),
     h('div', { class: 'fb ' + e, role: 'status' }, h('p', {}, h('b', {}, { ok: 'C’est juste.', ko: 'Ce n’est pas la bonne réponse.', n: 'Vous n’avez pas choisi de réponse.' }[e])), q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q))),
     btn(X.file.length ? 'Question suivante' : 'Voir le résultat', suite, 'main'));
   if (frais && e === 'ok') { FETE.jouer('juste'); FETE.pop(app.querySelector('.opt.good')); FETE.eclat(app.querySelector('.opt.good')); }
@@ -271,7 +273,7 @@ function resultat() {
     h('div', { class: 'carte' }, h('table', {}, h('tbody', {}, THEMES.map((t, i) => { const l = det.filter(x => x.q.th === i); return h('tr', {}, h('td', {}, t[0]), h('td', {}, `${l.filter(x => x.ok).length}/${l.length}`)); })))),
     rates.length > 0 && btn('S’entraîner sur ces erreurs', () => demarrer(melange(rates.map(x => x.q))), 'main'),
     btn('Accueil', () => aller('')),
-    rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse'), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
+    rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse', r && note(q, r)), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
 }
 
 // ── À propos ────────────────────────────────────────────

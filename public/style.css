@@ -52,6 +52,7 @@ fieldset{min-width:0}legend{font-weight:700;float:left;width:100%;padding:0;marg
 .opts{display:grid;gap:.6rem;margin:1rem 0}
 .opt{display:flex;gap:.75rem;align-items:center;text-align:left;width:100%;min-height:56px;padding:.7rem .95rem;background:var(--card);border:2px solid var(--line);border-radius:16px;cursor:pointer}
 .opt input{width:1.25rem;height:1.25rem;flex:none;margin:0;accent-color:var(--accent)}.opt:has(:checked){border-color:var(--accent);background:var(--tint)}
+.onote{display:block;font-size:.88rem;font-weight:400;color:var(--soft);margin-top:.1rem}.err .onote{color:inherit;opacity:.85}
 .opt.good{border-color:var(--ok);background:var(--okbg)}.opt.bad{border-color:var(--ko);background:var(--kobg)}
 .opt:disabled,.opt.fixe{color:inherit;opacity:1;cursor:default}.opt small{margin-left:auto;font-weight:700;white-space:nowrap}.good small{color:var(--ok)}.bad small{color:var(--ko)}
 .fb{border-radius:16px;padding:.8rem 1rem;margin:1rem 0}.fb.ok{background:var(--okbg)}.fb.ko{background:var(--kobg)}.fb.n{background:var(--line)}.fb p{margin:.25rem 0}.fb .soft{color:inherit}

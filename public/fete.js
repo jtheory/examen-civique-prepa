@@ -127,9 +127,14 @@ const FETE = (() => {
   }
   // Feu d'artifice : n fusées qui montent du bas de l'écran et éclatent, chacune avec son sifflement et sa détonation.
   // En mouvement réduit, on n'entend que le son.
-  const FEUX = ['#2447a8', '#d8343f', '#f0bb5c', '#8fabff', '#ff7a85', '#ffd76e'];
+  const FEUX = ['#5b7cff', '#d8343f', '#f0bb5c', '#8fabff', '#ff7a85', '#ffd76e'];
   function feux(n = 5) {
     if (!on()) return;
+    if (!calme()) { // la page s'assombrit presque jusqu'au noir le temps du spectacle, puis revient
+      const nuit = document.createElement('div'), total = 500 + (n - 1) * 650 + 250 + 750 + 1700 + 1000;
+      nuit.className = 'nuit'; couche().prepend(nuit); // sous les étincelles
+      animer(nuit, [{ opacity: 0 }, { opacity: 1, offset: 700 / total }, { opacity: 1, offset: 1 - 1200 / total }, { opacity: 0 }], { duration: total, easing: 'ease-in-out' });
+    }
     for (let k = 0; k < n; k++) setTimeout(() => {
       const x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .3), pan = (x / innerWidth - .5) * 1.4, coul = FEUX[Math.floor(Math.random() * FEUX.length)];
       jouer('fusee', pan);
@@ -152,7 +157,7 @@ const FETE = (() => {
           animer(p, images, { duration: D * 1000, easing: 'linear' });
         }
       }, 750);
-    }, k * 650 + Math.random() * 250);
+    }, 500 + k * 650 + Math.random() * 250); // la première part quand la nuit est tombée
   }
   // Médaille sur ruban tricolore, au centre de l'écran, qui s'envole puis disparaît (ne reste pas sur la page).
   function medaille(n) {

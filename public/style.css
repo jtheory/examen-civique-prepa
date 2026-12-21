@@ -35,7 +35,7 @@ fieldset{min-width:0}legend{font-weight:700;float:left;width:100%;padding:0;marg
 /* Progrès */
 .stats{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);flex:1}.stats i{display:block}
 .s-su{background:var(--ok)}.s-juste{background:var(--juste)}.s-revoir{background:var(--mid)}.s-neuf{background:var(--line)}
-.stats i{border-right:2px solid var(--card)}
+.stats i{min-width:7px}.stats i+i{min-width:9px;border-left:2px solid var(--card)}
 .themes{padding:.3rem 1rem}.theme{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:.85rem 0}.theme:last-child{border:0}.theme .stats{display:flex;margin-top:.45rem}
 .theme .corps{flex:1;min-width:0}.theme:first-child b{font-size:1.1rem}.fleche{flex:none;font-size:1.6rem;line-height:1;color:var(--soft)}
 .mode.progres .stats{display:flex;margin-top:.6rem}.mode .key{margin-top:.5rem}.mode .key span{color:var(--ink)}.theme .key{margin-top:.45rem}

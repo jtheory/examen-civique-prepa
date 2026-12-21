@@ -84,20 +84,17 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 const demarrer = file => { ses = { file, fait: 0, r: { su: 0, juste: 0, revoir: 0 }, r2: new Set() }; sauver(); aller('entrainement/session'); };
-function parTheme() {
-  return h('section', {}, h('h2', {}, 'S’entraîner par thème'),
-    h('div', { class: 'carte themes' }, THEMES.map(([nom], i) => {
-      const qs = QS.filter(q => q.th === i), c = { su: 0, juste: 0, revoir: 0 };
-      for (const q of qs) { const p = S.prog[q.id]; if (p) c[aRevoir(q) ? 'revoir' : p.s]++; }
-      return h('button', { class: 'theme', type: 'button', onclick: () => demarrer(prioriser(qs, 10)) },
-        h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)),
-        h('span', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / qs.length}%` }))));
-    })),
-    Object.keys(S.prog).length > 0 && h('p', { class: 'key' }, [['su', 'Acquises'], ['juste', 'Justes'], ['revoir', 'À revoir']].map(([k, t]) => h('span', {}, h('i', { class: 's-' + k }), t))));
+// Combien de questions d'une liste sont acquises, justes ou à revoir
+function bilan(qs) {
+  const c = { su: 0, juste: 0, revoir: 0 };
+  for (const q of qs) { const p = S.prog[q.id]; if (p) c[aRevoir(q) ? 'revoir' : p.s]++; }
+  return c;
 }
+const barre = (c, n) => h('span', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / n}%` })));
+const cle = () => Object.keys(S.prog).length > 0 && h('p', { class: 'key' }, [['su', 'Acquises'], ['juste', 'Justes'], ['revoir', 'À revoir']].map(([k, t]) => h('span', {}, h('i', { class: 's-' + k }), t)));
+const mode = (titre, texte, f, cls = '', ...k) => h('button', { class: 'mode ' + cls, type: 'button', onclick: f }, h('strong', {}, titre), h('span', {}, texte), ...k);
 function accueil() {
-  const debut = !Object.keys(S.prog).length && !S.exams.length, rev = QS.filter(aRevoir);
-  const mode = (titre, texte, f, cls = '') => h('button', { class: 'mode ' + cls, type: 'button', onclick: f }, h('strong', {}, titre), h('span', {}, texte));
+  const debut = !Object.keys(S.prog).length && !S.exams.length, rev = QS.filter(aRevoir), c = bilan(QS);
   page(
     h('header', { class: 'hero' }, h('img', { src: 'logo.svg', alt: '', width: '85', height: '110' }), h('div', {}, h('h1', {}, 'Examen Civique'), h('p', {}, 'Entraînement non officiel pour la naturalisation'))),
     ses && !S.exam ? mode('Reprendre la séance', `Encore ${ses.file.length} question${ses.file.length > 1 ? 's' : ''}`, () => aller('entrainement/session'), 'fort') :
@@ -105,16 +102,14 @@ function accueil() {
       : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort')
         : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS, 10)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
-    mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
-    mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
-    mode('Institutions', 'Qui est élu, qui est nommé, pour combien de temps : la France et l’Union européenne', () => aller('institutions')),
+    mode('S’entraîner par thème', debut ? 'Choisissez les thèmes et le nombre de questions' : `${c.su + c.juste} questions réussies sur ${QS.length}`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length)),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
       h('p', { class: 'small soft' }, 'Sur iPhone, installez-la avant de commencer : les progrès enregistrés dans Safari n’apparaissent pas dans l’application installée.')),
-    parTheme(),
     S.exams.length > 0 && h('section', {}, h('h2', {}, 'Vos examens blancs'), h('div', { class: 'carte' }, h('table', {}, h('tbody', {}, S.exams.slice(0, 5).map(x =>
-      h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)))))))));
+      h('tr', {}, h('td', {}, new Date(x.d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)))))))),
+    mode('Infos et partage', 'Partager l’application, sources officielles, réglages, vos données', () => aller('infos'), 'discret'));
 }
 
 // ── Préférences : rarement changées, donc en bas de page et en petit ──
@@ -145,10 +140,9 @@ function preferences() {
 
 // ── Entraînement ────────────────────────────────────────
 function reglages() {
-  const o = S.opt, bas = h('div', {}), nRev = h('span', {});
+  const o = S.opt, bas = h('div', { class: 'go' }), nRev = h('span', {});
   const groupe = (titre, ...k) => h('fieldset', { class: 'groupe' }, h('legend', {}, titre), ...k);
   const radio = (nom, vals) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: nom, value: v, checked: o[nom] === v, onchange: () => { o[nom] = v; compte(); } }), t)));
-  const puce = (txt, val, f) => h('label', { class: 'puce' }, h('input', { type: 'checkbox', checked: val, onchange: e => { f(e.target.checked); compte(); } }), txt);
   function compte() {
     sauver();
     const r = QS.filter(q => o.themes.includes(q.th) && (o.sit || !q.sit) && aRevoir(q)).length;
@@ -157,10 +151,19 @@ function reglages() {
     bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => demarrer(prioriser(selection(), +o.nb)), 'main')
       : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
   }
+  // Chaque thème, avec ses progrès, se coche ou se décoche ; on peut en prendre plusieurs
+  const cases = THEMES.map((_, i) => h('input', { type: 'checkbox', checked: o.themes.includes(i), onchange: e => { o.themes = e.target.checked ? [...o.themes, i].sort() : o.themes.filter(x => x !== i); compte(); } }));
+  const tous = v => { o.themes = v ? THEMES.map((_, i) => i) : []; cases.forEach(c => c.checked = v); compte(); };
   page(h('h1', {}, 'Entraînement'),
+    h('div', { class: 'tete-th' }, h('h2', { id: 'l-th' }, 'Thèmes'), h('span', { class: 'liens' }, h('button', { type: 'button', onclick: () => tous(true) }, 'Tous'), ' · ', h('button', { type: 'button', onclick: () => tous(false) }, 'Aucun'))),
+    h('div', { class: 'carte themes', role: 'group', 'aria-labelledby': 'l-th' }, THEMES.map(([nom], i) => {
+      const qs = QS.filter(q => q.th === i), c = bilan(qs);
+      return h('label', { class: 'theme' }, cases[i], h('span', { class: 'coche', 'aria-hidden': 'true' }),
+        h('span', { class: 'corps' }, h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)), barre(c, qs.length)));
+    })),
+    h('div', { class: 'sous-th' }, cle(),
+      h('label', { class: 'puce' }, h('input', { type: 'checkbox', checked: o.sit, onchange: e => { o.sit = e.target.checked; compte(); } }), 'Avec les mises en situation')),
     h('div', { class: 'carte' },
-      groupe('Thèmes', h('div', { class: 'puces-th' }, THEMES.map((t, i) => puce(t[0], o.themes.includes(i), v => o.themes = v ? [...o.themes, i] : o.themes.filter(x => x !== i))),
-        puce('Mises en situation', o.sit, v => o.sit = v))),
       groupe('Questions', radio('quoi', [['tout', 'Toutes'], ['revoir', h('span', {}, 'À revoir', nRev)]])),
       groupe('Combien', radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']]))),
     bas, preferences());
@@ -339,6 +342,15 @@ function resultat() {
     rates.length > 0 && h('section', {}, h('h2', {}, 'Corrections'), rates.map(({ q, r }) => h('div', { class: 'err' }, h('p', {}, h('b', {}, q.t)), h('p', { class: 'ko' }, r ? `Votre réponse : ${r}` : 'Pas de réponse', r && note(q, r)), h('p', { class: 'ok' }, `Bonne réponse : ${q.a}`), q.e && h('p', { class: 'small' }, q.e), h('p', { class: 'small soft' }, ref(q))))));
 }
 
+// ── Repères : ce qu'on consulte, à côté de l'entraînement ──
+function reperes() {
+  page(h('h1', {}, 'Repères'),
+    h('p', { class: 'small soft' }, 'Pour situer les réponses. Les questions vous y renvoient aussi après chaque réponse.'),
+    mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
+    mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
+    mode('Institutions', 'Qui est élu, qui est nommé, pour combien de temps : la France et l’Union européenne', () => aller('institutions')));
+}
+
 // ── Carte ───────────────────────────────────────────────
 function carte() {
   const grande = CarteVue.creer({ libre: true, vue: 'metropole' });
@@ -393,7 +405,7 @@ function infos() {
   const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
   const lien = 'https://examen-civique-prepa.netlify.app/';
   const copier = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(lien); copier.textContent = 'Lien copié'; } catch { prompt('Copiez ce lien :', lien); } } }, 'Copier le lien');
-  page(h('h1', {}, 'Infos'),
+  pageJeu(h('div', { class: 'bar' }, fermer('Fermer', () => aller('')), h('span', {})), h('h1', {}, 'Infos'),
     h('p', {}, 'Une application gratuite et indépendante pour préparer l’examen civique de la naturalisation.'),
     h('h2', {}, 'Partager'),
     h('div', { class: 'carte qr' }, h('img', { src: 'qr.svg', alt: 'QR code de l’application', width: '200', height: '200' }), h('p', { class: 'small' }, 'Scannez ce code avec un autre téléphone.')),
@@ -411,9 +423,10 @@ function infos() {
 }
 
 // ── Navigation ──────────────────────────────────────────
-const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'frise': frise, 'institutions': institutions, 'infos': infos };
+const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'frise': frise, 'institutions': institutions, 'reperes': reperes, 'infos': infos };
 function rendre() {
-  const r = location.hash.slice(2).split('/')[0];
+  let r = location.hash.slice(2).split('/')[0];
+  if (['carte', 'frise', 'institutions'].includes(r)) r = 'reperes'; // l'onglet reste allumé dans chaque repère
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#/' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   clearInterval(tic); (ROUTES[location.hash.slice(2)] || accueil)();
 }

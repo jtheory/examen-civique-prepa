@@ -10,17 +10,18 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 2. L'installer, si on veut, comme une application : sur iPhone, Partager puis « Sur l'écran d'accueil » ; sur Android, menu ⋮ puis « Installer l'application ». Elle marche ensuite hors connexion.
 3. Commencer par **Entraînement**, puis passer un **Examen blanc** quand on se sent prêt. Les progrès restent sur l'appareil.
 
-Pour partager l'application : page **Infos** (QR code et lien).
+Pour partager l'application : page **Infos et partage**, en bas de l'accueil (QR code et lien).
 
 Développeurs : voir [Développement](#développement) pour la lancer en local.
 
 ## Fonctionnalités
 
-- **Entraînement** : on répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
+- **Entraînement** : on coche un ou plusieurs thèmes (chacun avec ses progrès), puis on choisit toutes les questions ou seulement celles à revoir, et combien. On répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
 - **Après chaque réponse**, les mauvaises réponses qui désignent autre chose (une date, une personne, une institution…) affichent ce qu'elles sont vraiment : « Le 6 juin 1944 — Débarquement en Normandie ».
+- **Repères** : la carte, la frise des dates et le schéma des institutions, à consulter librement.
 - **Carte** : la métropole (régions, fleuves, montagnes, mers, villes) et l'outre-mer, avec seulement ce que demandent les questions. Après une question de géographie, la carte zoome sur la bonne réponse (et sur votre choix s'il était faux) ; un « atlas » montre chaque zone d'outre-mer.
 - **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
-- **Ambiance** : « Sobre » par défaut (ni animation ni son) ; « Ludique » fête les bonnes réponses (confettis, sons synthétisés, score qui défile après l'examen blanc avec des points bonus au-delà de 32). Réglable dans Entraînement ou Infos ; les animations respectent le réglage « réduire les animations » du téléphone.
+- **Ambiance** : « Sobre » par défaut (ni animation ni son) ; « Ludique » fête les bonnes réponses (confettis, sons synthétisés, score qui défile après l'examen blanc avec des points bonus au-delà de 32). Réglable dans Entraînement ou dans Infos et partage ; les animations respectent le réglage « réduire les animations » du téléphone.
 
 ## Sources
 

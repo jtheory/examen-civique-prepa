@@ -27,7 +27,7 @@ Don't publish study material that isn't in the exam. A note, an explanation or a
 
 Sources last checked: **19 December 2026**. If that is more than 3 months ago, start the session by checking for new versions on the official pages linked in `sources/README.md` (question list, Livret du citoyen, Manuel du candidat), and tell the user what you found before other work.
 
-- Nothing new: update the date here, in `README.md` (« Versions vérifiées le… ») and `VERIFIE` in `public/app.js`; bump `CACHE` in `public/sw.js`.
+- Nothing new: update the date here, in `README.md` (« Versions vérifiées le… ») and `VERIFIE` (ISO date) at the top of `public/app.js`, which also drives the « peut-être dépassé » notice on the home page a year later; bump `CACHE` in `public/sw.js`.
 - A new version: get its text (extract it from the PDF if you can download it, otherwise ask the user for the PDF), replace the file in `sources/` (keep page markers), then diff old and new. Update questions, answers, explanations and their livret pages (page numbers usually move), the timeline's pages in `public/frise.js`, the exam rules in `app.js` if the Manuel changed, and the dates in the table of `sources/README.md`. Run `node scripts/verifier-questions.js`, then update the three dates.
 
 ## Official documents

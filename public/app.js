@@ -7,6 +7,14 @@ const THEMES = [
   ['Histoire, géographie et culture', { histoire: 3, geo: 3, patrimoine: 2 }],
   ['Vivre dans la société française', { installer: 1, soins: 1, travailler: 1, parental: 1 }],
 ];
+// Dernière vérification des sources officielles (aussi dans le README ; voir « Keeping up to date » dans CLAUDE.md).
+// Un an plus tard, l'accueil prévient que le contenu est peut-être dépassé.
+const VERIFIE = '2026-12-19';
+const verifieLe = new Date(VERIFIE + 'T12:00').toLocaleDateString('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 const DUREE = 45 * 60 * 1000,
   SEUIL = 32;
 const themeDe = (n) => THEMES.findIndex((t) => n in t[1]);
@@ -242,6 +250,14 @@ function accueil() {
       h('img', { src: 'logo.svg', alt: '', width: '85', height: '110' }),
       h('div', {}, h('h1', {}, 'Examen Civique'), h('p', {}, 'Entraînement non officiel pour la naturalisation')),
     ),
+    Date.now() - new Date(VERIFIE + 'T12:00') > 365 * 24 * 3600 * 1000 &&
+      h(
+        'p',
+        { class: 'note' },
+        `Le contenu a été vérifié pour la dernière fois le ${verifieLe}. L’examen a peut-être changé depuis : comparez avec les `,
+        h('a', { href: '#/infos' }, 'sources officielles'),
+        '.',
+      ),
     ses && !S.exam
       ? mode(
           'Reprendre la séance',
@@ -1295,7 +1311,6 @@ function infos() {
   const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
   const lien = 'https://examen-civique-prepa.netlify.app/';
   const DEPOT = 'https://github.com/jtheory/examen-civique-prepa';
-  const VERIFIE = '19 décembre 2026'; // aussi dans le README ; voir « Keeping up to date » dans CLAUDE.md
   const copier = h(
     'button',
     {
@@ -1362,7 +1377,7 @@ function infos() {
     h(
       'p',
       { class: 'small soft' },
-      `Dernière vérification des sources : ${VERIFIE}. Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`,
+      `Dernière vérification des sources : ${verifieLe}. Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`,
     ),
     h('h2', {}, 'Projet libre'),
     h(

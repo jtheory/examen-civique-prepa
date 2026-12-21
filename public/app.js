@@ -93,8 +93,12 @@ function bilan(qs) {
   for (const q of qs) { const p = S.prog[q.id]; if (p) c[aRevoir(q) ? 'revoir' : p.s]++; }
   return c;
 }
-const barre = (c, n) => h('span', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / n}%` })));
-const cle = () => Object.keys(S.prog).length > 0 && h('p', { class: 'key' }, [['su', 'Acquises'], ['juste', 'Justes'], ['revoir', 'À revoir']].map(([k, t]) => h('span', {}, h('i', { class: 's-' + k }), t)));
+const barre = (c, n) => h('span', { class: 'stats', 'aria-hidden': 'true' }, ['su', 'juste', 'revoir'].filter(k => c[k]).map(k => h('i', { class: 's-' + k, style: `width:${100 * c[k] / n}%` })));
+// La légende de la barre, avec les nombres : « 12 acquises · 30 justes · 5 à revoir · 275 jamais vues »
+const chiffres = (c, n) => h('span', { class: 'key' }, [['su', 'acquise', 'acquises'], ['juste', 'juste', 'justes'], ['revoir', 'à revoir', 'à revoir'], ['neuf', 'jamais vue', 'jamais vues']].map(([k, un, plus]) => {
+  const v = k === 'neuf' ? n - c.su - c.juste - c.revoir : c[k];
+  return v > 0 && h('span', {}, h('i', { class: 's-' + k }), `${v} ${v > 1 ? plus : un}`);
+}));
 const mode = (titre, texte, f, cls = '', ...k) => h('button', { class: 'mode ' + cls, type: 'button', onclick: f }, h('strong', {}, titre), h('span', {}, texte), ...k);
 function accueil() {
   const debut = !Object.keys(S.prog).length && !S.exams.length, rev = QS.filter(aRevoir), c = bilan(QS);
@@ -105,7 +109,7 @@ function accueil() {
       : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort')
         : mode(debut ? 'Commencer' : 'Continuer l’entraînement', `${S.opt.nb} questions, à voix haute`, () => demarrer(prioriser(QS, +S.opt.nb)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
-    mode('S’entraîner par thème', debut ? 'Un thème ou tous, 10, 20 ou 40 questions' : `${c.su + c.juste} questions réussies sur ${QS.length}`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length)),
+    mode('S’entraîner par thème', debut ? 'Un thème ou tous, 10, 20 ou 40 questions' : `Vos ${QS.length} questions :`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length), !debut && chiffres(c, QS.length)),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
@@ -143,18 +147,18 @@ function preferences() {
 // Toucher un thème, ou « Tous les thèmes », lance la séance : il ne reste qu'à régler le nombre de questions
 function reglages() {
   const o = S.opt, rev = QS.filter(aRevoir);
-  const ligne = (nom, qs) => {
+  const ligne = (nom, qs, legende) => {
     const c = bilan(qs);
     return h('button', { class: 'theme', type: 'button', onclick: () => demarrer(prioriser(qs, +o.nb)) },
-      h('span', { class: 'corps' }, h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)), barre(c, qs.length)),
+      h('span', { class: 'corps' }, h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)), barre(c, qs.length), legende && chiffres(c, qs.length)),
       h('span', { class: 'fleche', 'aria-hidden': 'true' }, '›'));
   };
   page(h('h1', {}, 'Entraînement'),
     h('fieldset', { class: 'groupe' }, h('legend', {}, 'Questions par séance'), h('div', { class: 'seg' }, ['10', '20', '40'].map(v =>
       h('label', {}, h('input', { type: 'radio', name: 'nb', value: v, checked: o.nb === v, onchange: () => { o.nb = v; sauver(); } }), v)))),
-    h('div', { class: 'carte themes' }, ligne('Tous les thèmes', QS),
+    h('div', { class: 'carte themes' }, ligne('Tous les thèmes', QS, Object.keys(S.prog).length > 0),
       THEMES.map(([nom], i) => ligne(nom, QS.filter(q => q.th === i)))),
-    cle(),
+    Object.keys(S.prog).length > 0 && h('p', { class: 'small soft' }, h('b', {}, 'Acquises'), ' : vous avez répondu « Je la savais ». ', h('b', {}, 'Justes'), ' : bonne réponse, sans plus. ', h('b', {}, 'À revoir'), ' : vos erreurs et les questions marquées.'),
     rev.length > 0 && mode('Seulement les questions à revoir', `${rev.length} question${rev.length > 1 ? 's' : ''} : vos erreurs et celles que vous avez marquées`, () => demarrer(prioriser(rev, +o.nb))),
     preferences());
 }

@@ -48,7 +48,7 @@ const CarteVue = (() => {
     // États : bonne réponse, réponse choisie, autres choix, contexte
     const marquer = (id, cls, vu = true) => svg.querySelectorAll(`[data-id="${id}"]`).forEach(e => e.classList.add(cls, ...(vu ? ['vu'] : [])));
     if (focus) {
-      for (const id of focus.ctx) marquer(id, 'ctx');
+      for (const id of [...focus.ctx, ...(C.lieux[focus.bon].pres || [])]) marquer(id, 'ctx');
       for (const id of Object.values(focus.opts)) marquer(id, 'autre', false);
       if (choix && focus.opts[choix]) marquer(focus.opts[choix], 'faux');
       marquer(focus.bon, 'bon');
@@ -132,6 +132,7 @@ const CarteVue = (() => {
       return [cx - w / 2, cy - h / 2, w, h];
     }
     const boiteDe = id => { const l = C.lieux[id]; return l.b && l.t !== 'region' ? l.b : [l.x - 3, l.y - 3, l.x + 3, l.y + 3]; };
+    const avecCote = id => [id, ...(C.lieux[id].pres || [])]; // une mer n'a pas de contour : on la cadre avec la côte française qu'elle borde
     const union = bs => bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
     function aller(cible, duree = 450) {
       cancelAnimationFrame(anim);
@@ -182,8 +183,7 @@ const CarteVue = (() => {
     }
     const versVue = nom => voler(cadreDe(nom));
     function ici() { // la bonne réponse et le choix fait, sinon tous les lieux de la question
-      // Une mer n'a pas de contour : on cadre son nom avec ses repères (la côte française qu'elle borde).
-      const ids = [focus.bon, ...(choix && focus.opts[choix] ? [focus.opts[choix]] : []), ...(C.lieux[focus.bon].t === 'mer' ? focus.ctx : [])];
+      const ids = [focus.bon, ...(choix && focus.opts[choix] ? [focus.opts[choix]] : [])].flatMap(avecCote);
       const [x0, y0, x1, y1] = union(ids.map(boiteDe));
       // Un territoire d'outre-mer se montre à l'échelle du continent voisin (l'Afrique et l'océan Indien pour La Réunion) :
       // de près, on ne voit qu'une île dans la mer, sans savoir où elle est.
@@ -200,7 +200,7 @@ const CarteVue = (() => {
     const puces = document.createElement('div'); puces.className = 'puces';
     puces.append(b('+', () => aller(zoomer(.5)), 'Zoomer'), b('−', () => aller(zoomer(2)), 'Dézoomer'));
     const puce = (txt, f) => { const e = b(txt, () => { puces.querySelectorAll('.cb[aria-pressed]').forEach(x => x.removeAttribute('aria-pressed')); e.setAttribute('aria-pressed', 'true'); f(); }); return e; };
-    const viser = id => voler(cadrer(union([id, ...(id === focus.bon && C.lieux[id].t === 'mer' ? focus.ctx : [])].map(boiteDe)), .3, 30));
+    const viser = id => voler(cadrer(union(avecCote(id).map(boiteDe)), .3, 30));
     if (focus) puces.append(puce(C.lieux[focus.bon].n, () => viser(focus.bon)), ...(choix && focus.opts[choix] ? [puce(C.lieux[focus.opts[choix]].n, () => viser(focus.opts[choix]))] : []));
     const dans = (nom, id) => { const [x, y, w, h] = C.vues[nom][1], l = C.lieux[id]; return l.x >= x && l.x <= x + w && l.y >= y && l.y <= y + h; };
     const parent = focus && (dans('metropole', focus.bon) ? 'metropole' : 'outremer');

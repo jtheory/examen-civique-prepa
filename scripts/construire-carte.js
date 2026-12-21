@@ -53,6 +53,7 @@ async function ms(fichier, commandes) {
 // ── Lieux. z : zoom à partir duquel le nom s'affiche (1 monde, 2 continent, 3 pays, 4 région, 5 détail).
 // id : cité par les réponses (« @alpes »), à ne pas changer sans elles. t : terr (territoire français), region, mont (chaîne),
 // mer, fleuve, ville, site, sommet, ile (île étrangère), pays. gauche : nom à gauche du point (bord de carte, voisins).
+// pres (mers) : lieux français que la mer borde. Une mer n'a pas de contour : la carte la cadre avec eux, pour qu'on voie la côte.
 const L = [];
 const lieu = (id, n, t, lat, lon, z, plus = {}) => L.push({ id, n, t, lat, lon, z, ...plus });
 // Outre-mer : départements et régions (drom) et collectivités (com)
@@ -91,14 +92,14 @@ lieu('seine', 'Seine', 'fleuve', 49.2, 1.2, 4);
 lieu('loire', 'Loire', 'fleuve', 47.35, 0.4, 4);
 lieu('rhone', 'Rhône', 'fleuve', 44.4, 4.72, 4);
 lieu('garonne', 'Garonne', 'fleuve', 44.3, 0.45, 4);
-lieu('manche', 'Manche', 'mer', 50.0, -2.0, 3);
-lieu('mer-du-nord', 'Mer du Nord', 'mer', 55.5, 3.5, 2);
-lieu('atlantique', 'Océan Atlantique', 'mer', 46.0, -7.5, 2);
-lieu('mediterranee', 'Mer Méditerranée', 'mer', 42.3, 5.2, 2);
-lieu('ocean-indien', 'Océan Indien', 'mer', -8.0, 75.0, 2);
-lieu('pacifique', 'Océan Pacifique', 'mer', 2.0, -128.0, 1);
-lieu('caraibes', 'Mer des Caraïbes', 'mer', 15.0, -72.0, 2);
-lieu('mozambique', 'Canal du Mozambique', 'mer', -18.0, 41.0, 3);
+lieu('manche', 'Manche', 'mer', 50.0, -2.0, 3, { pres: ['normandie', 'royaume-uni'] });
+lieu('mer-du-nord', 'Mer du Nord', 'mer', 55.5, 3.5, 2, { pres: ['hauts-de-france'] });
+lieu('atlantique', 'Océan Atlantique', 'mer', 46.0, -7.5, 2, { pres: ['bretagne', 'nouvelle-aquitaine'] });
+lieu('mediterranee', 'Mer Méditerranée', 'mer', 42.3, 5.2, 2, { pres: ['occitanie', 'provence-alpes-cote-d-azur', 'corse'] });
+lieu('ocean-indien', 'Océan Indien', 'mer', -8.0, 75.0, 2, { pres: ['mayotte', 'reunion'] });
+lieu('pacifique', 'Océan Pacifique', 'mer', 2.0, -128.0, 1, { pres: ['polynesie', 'nouvelle-caledonie'] });
+lieu('caraibes', 'Mer des Caraïbes', 'mer', 15.0, -72.0, 2, { pres: ['guadeloupe', 'martinique'] });
+lieu('mozambique', 'Canal du Mozambique', 'mer', -18.0, 41.0, 3, { pres: ['mayotte'] });
 // Villes et sites
 for (const [id, n, lat, lon, z] of [
   ['paris', 'Paris', 48.857, 2.352, 2],
@@ -179,10 +180,11 @@ const VUES = {
   const lieux = {};
   for (const l of L) {
     const b = boites[l.id];
-    lieux[l.id] = { n: l.n, t: l.t, x: r(X(l.lon < LON0 ? l.lon + 360 : l.lon)), y: r(Y(l.lat)), z: l.z, ...(l.zx && { zx: l.zx }), ...(l.gauche && { gauche: 1 }), ...(l.s && { s: l.s }), ...(l.g && { g: l.g }),
+    lieux[l.id] = { n: l.n, t: l.t, x: r(X(l.lon < LON0 ? l.lon + 360 : l.lon)), y: r(Y(l.lat)), z: l.z, ...(l.zx && { zx: l.zx }), ...(l.gauche && { gauche: 1 }), ...(l.s && { s: l.s }), ...(l.g && { g: l.g }), ...(l.pres && { pres: l.pres }),
       ...(b && l.t !== 'mer' && { b: [r(X(b[0])), r(Y(b[3])), r(X(b[2])), r(Y(b[1]))] }) };
   }
   for (const id of Object.keys(formes)) if (!lieux[id]) throw new Error('forme sans lieu : ' + id);
+  for (const l of L) for (const p of l.pres || []) if (!lieux[p]) throw new Error(`repère inconnu pour ${l.id} : ${p}`);
   const vues = Object.fromEntries(Object.entries(VUES).map(([k, [n, [o, s, e, nn]]]) => [k, [n, [r(X(o)), r(Y(nn)), r(X(e) - X(o)), r(Y(s) - Y(nn))]]]));
   const js = `// Généré par scripts/construire-carte.js à partir de Natural Earth (domaine public). Ne pas modifier à la main.\n` +
     `window.CARTE = ${JSON.stringify({ w: Math.round(W), h: Math.round(H), terre, formes, lieux, vues })};\n`;

@@ -27,10 +27,13 @@ const parId = Object.fromEntries(QS.map(q => [q.id, q]));
 
 // ── Sauvegarde locale ───────────────────────────────────
 const CLE = 'examen-civique-1';
-const S = { prog: {}, exams: [], exam: null, opt: { voix: true, nb: '10', quoi: 'tout', themes: [0, 1, 2, 3, 4], sit: true, corr: true, ambiance: 'sobre', son: true } };
+const S = { prog: {}, exams: [], exam: null, opt: { nb: '10', corr: true, ambiance: 'sobre', son: true } };
 let ses = null; // séance d'entraînement en cours, gardée elle aussi : le téléphone peut recharger l'appli à tout moment
 try { const v = JSON.parse(localStorage.getItem(CLE)); if (v) {
   if (v.ses?.file.every(id => parId[id])) ses = { ...v.ses, file: v.ses.file.map(id => parId[id]), r2: new Set(v.ses.r2) }; Object.assign(S.opt, v.opt); S.prog = v.prog || {}; S.exams = v.exams || []; S.exam = v.exam || null; S.v = v.v; } else S.v = 2; } catch { }
+// Anciens réglages, retirés : on répond toujours d'abord à voix haute, avec les mises en situation (elles sont à l'examen)
+for (const k of ['voix', 'quoi', 'themes', 'sit']) delete S.opt[k];
+if (!['10', '20', '40'].includes(S.opt.nb)) S.opt.nb = '10';
 if (S.exam && !S.exam.qs.every(x => parId[x.id])) S.exam = null;
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...S, ses: ses && { ...ses, file: ses.file.map(q => q.id), r2: [...ses.r2] } })); } catch { } };
 FETE.regler(() => ({ on: S.opt.ambiance === 'ludique', son: S.opt.son }));
@@ -100,9 +103,9 @@ function accueil() {
     ses && !S.exam ? mode('Reprendre la séance', `Encore ${ses.file.length} question${ses.file.length > 1 ? 's' : ''}`, () => aller('entrainement/session'), 'fort') :
     S.exam ? mode('Reprendre l’examen blanc', `Temps restant : ${mmss(S.exam.fin - (S.exam.pause || Date.now()))}`, () => aller('examen/passer'), 'fort')
       : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort')
-        : mode(debut ? 'Commencer' : 'Continuer l’entraînement', '10 questions, à voix haute', () => demarrer(prioriser(QS, 10)), 'fort'),
+        : mode(debut ? 'Commencer' : 'Continuer l’entraînement', `${S.opt.nb} questions, à voix haute`, () => demarrer(prioriser(QS, +S.opt.nb)), 'fort'),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
-    mode('S’entraîner par thème', debut ? 'Choisissez les thèmes et le nombre de questions' : `${c.su + c.juste} questions réussies sur ${QS.length}`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length)),
+    mode('S’entraîner par thème', debut ? 'Un thème ou tous, 10, 20 ou 40 questions' : `${c.su + c.juste} questions réussies sur ${QS.length}`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length)),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
@@ -127,8 +130,6 @@ function preferences() {
   const majSon = () => son.replaceChildren(...(o.ambiance === 'ludique' ? [bouton()] : []));
   majSon();
   return h('section', {}, h('h2', {}, 'Préférences'), h('div', { class: 'carte prefs' },
-    h('label', { class: 'ligne' }, h('span', {}, 'Répondre à voix haute d’abord'),
-      h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: o.voix, onchange: e => { o.voix = e.target.checked; sauver(); } })),
     h('label', { class: 'ligne' }, h('span', {}, 'Réduire les mouvements', h('span', { class: 'small soft bloc' }, 'La carte change de vue sans glisser')),
       h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: calme(), onchange: e => { o.calme = e.target.checked; sauver(); appliquerCalme(); } })),
     h('div', { class: 'ligne' }, h('span', { id: 'l-amb' }, 'Ambiance'), h('div', { class: 'amb' },
@@ -139,37 +140,24 @@ function preferences() {
 }
 
 // ── Entraînement ────────────────────────────────────────
+// Toucher un thème, ou « Tous les thèmes », lance la séance : il ne reste qu'à régler le nombre de questions
 function reglages() {
-  const o = S.opt, bas = h('div', { class: 'go' }), nRev = h('span', {});
-  const groupe = (titre, ...k) => h('fieldset', { class: 'groupe' }, h('legend', {}, titre), ...k);
-  const radio = (nom, vals) => h('div', { class: 'seg' }, vals.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: nom, value: v, checked: o[nom] === v, onchange: () => { o[nom] = v; compte(); } }), t)));
-  function compte() {
-    sauver();
-    const r = QS.filter(q => o.themes.includes(q.th) && (o.sit || !q.sit) && aRevoir(q)).length;
-    nRev.textContent = r ? ` (${r})` : '';
-    const n = selection().length;
-    bas.replaceChildren(n ? btn(`Commencer (${Math.min(n, +o.nb)} questions)`, () => demarrer(prioriser(selection(), +o.nb)), 'main')
-      : h('p', { class: 'note' }, o.quoi === 'revoir' ? 'Rien à revoir dans cette sélection pour l’instant.' : 'Choisissez au moins un thème.'));
-  }
-  // Chaque thème, avec ses progrès, se coche ou se décoche ; on peut en prendre plusieurs
-  const cases = THEMES.map((_, i) => h('input', { type: 'checkbox', checked: o.themes.includes(i), onchange: e => { o.themes = e.target.checked ? [...o.themes, i].sort() : o.themes.filter(x => x !== i); compte(); } }));
-  const tous = v => { o.themes = v ? THEMES.map((_, i) => i) : []; cases.forEach(c => c.checked = v); compte(); };
+  const o = S.opt, rev = QS.filter(aRevoir);
+  const ligne = (nom, qs) => {
+    const c = bilan(qs);
+    return h('button', { class: 'theme', type: 'button', onclick: () => demarrer(prioriser(qs, +o.nb)) },
+      h('span', { class: 'corps' }, h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)), barre(c, qs.length)),
+      h('span', { class: 'fleche', 'aria-hidden': 'true' }, '›'));
+  };
   page(h('h1', {}, 'Entraînement'),
-    h('div', { class: 'tete-th' }, h('h2', { id: 'l-th' }, 'Thèmes'), h('span', { class: 'liens' }, h('button', { type: 'button', onclick: () => tous(true) }, 'Tous'), ' · ', h('button', { type: 'button', onclick: () => tous(false) }, 'Aucun'))),
-    h('div', { class: 'carte themes', role: 'group', 'aria-labelledby': 'l-th' }, THEMES.map(([nom], i) => {
-      const qs = QS.filter(q => q.th === i), c = bilan(qs);
-      return h('label', { class: 'theme' }, cases[i], h('span', { class: 'coche', 'aria-hidden': 'true' }),
-        h('span', { class: 'corps' }, h('span', { class: 'top' }, h('b', {}, nom), h('span', { class: 'small soft' }, `${c.su + c.juste}/${qs.length}`)), barre(c, qs.length)));
-    })),
-    h('div', { class: 'sous-th' }, cle(),
-      h('label', { class: 'puce' }, h('input', { type: 'checkbox', checked: o.sit, onchange: e => { o.sit = e.target.checked; compte(); } }), 'Avec les mises en situation')),
-    h('div', { class: 'carte' },
-      groupe('Questions', radio('quoi', [['tout', 'Toutes'], ['revoir', h('span', {}, 'À revoir', nRev)]])),
-      groupe('Combien', radio('nb', [['10', '10'], ['20', '20'], ['40', '40'], ['999', 'Tout']]))),
-    bas, preferences());
-  compte();
+    h('fieldset', { class: 'groupe' }, h('legend', {}, 'Questions par séance'), h('div', { class: 'seg' }, ['10', '20', '40'].map(v =>
+      h('label', {}, h('input', { type: 'radio', name: 'nb', value: v, checked: o.nb === v, onchange: () => { o.nb = v; sauver(); } }), v)))),
+    h('div', { class: 'carte themes' }, ligne('Tous les thèmes', QS),
+      THEMES.map(([nom], i) => ligne(nom, QS.filter(q => q.th === i)))),
+    cle(),
+    rev.length > 0 && mode('Seulement les questions à revoir', `${rev.length} question${rev.length > 1 ? 's' : ''} : vos erreurs et celles que vous avez marquées`, () => demarrer(prioriser(rev, +o.nb))),
+    preferences());
 }
-const selection = () => QS.filter(q => S.opt.themes.includes(q.th) && (S.opt.sit || !q.sit) && (S.opt.quoi === 'tout' || aRevoir(q)));
 function prioriser(qs, n) { // surtout des nouvelles ; un tiers environ d'erreurs et de « À revoir », réparties dans la séance, pas au début
   const rang = { faux: 0, choix: 1, juste: 3, su: 4 }, ordre = l => melange(l).sort((a, b) => { const p = S.prog[a.id], r = S.prog[b.id]; return rang[p.s] - rang[r.s] || p.d - r.d; });
   const rev = ordre(qs.filter(aRevoir)), neuves = melange(qs.filter(q => !S.prog[q.id])), vues = ordre(qs.filter(q => S.prog[q.id] && !aRevoir(q)));
@@ -206,7 +194,7 @@ function session() {
       const fb = h('div', { class: 'fb ' + (juste ? 'ok' : 'ko') }, h('p', {}, h('b', {}, juste ? 'C’est juste.' : 'Ce n’est pas la bonne réponse.')), serie, q.e && h('p', {}, q.e), h('p', { class: 'small soft' }, ref(q)));
       const plan = illustration(q, o);
       if (!juste) suites.replaceChildren(fb, btn('Continuer', () => suite(false), 'main'));
-      else if (S.opt.voix) {
+      else {
         // Ces deux boutons servent surtout de « suivante » : pas de son. En « Ludique », une étiquette monte du bouton choisi
         // (« ✓ Acquise », ou un marque-page « Notée à revoir ») et reste lisible environ une seconde pendant que la question suivante arrive.
         let parti = false; // un seul clic compte
@@ -220,7 +208,6 @@ function session() {
         const savais = btn('Je la savais', () => choisir(savais, true, ICONES.coche, 'Acquise'), 'main');
         suites.replaceChildren(fb, h('div', { class: 'duo' }, revoir, savais));
       }
-      else suites.replaceChildren(fb, btn('Continuer', () => suite(true, null), 'main'));
       if (juste) { FETE.jouer(palier ? 'serie' : 'juste'); FETE.pop(bs[opts.indexOf(q.a)]); if (palier) FETE.medaille(ses.serie); else FETE.eclat(bs[opts.indexOf(q.a)], 16); }
       else { FETE.jouer('faux'); FETE.secouer(bs[opts.indexOf(o)]); }
       if (plan) fb.after(plan);
@@ -230,8 +217,7 @@ function session() {
   pageJeu(entete, h('p', { class: 'tag' }, THEMES[q.th][0] + (q.sit ? ' · Mise en situation' : '')), h('p', { class: 'q', role: 'heading', 'aria-level': '1' }, q.t), zone);
   const propositions = /proposition/i.test(q.t); // « Quelle proposition est correcte ? » : la réponse dépend des choix
   const aide = q.sit ? 'Que dit la règle, et pourquoi ?' : q.m ? 'Plusieurs réponses sont possibles : donnez au moins un exemple.' : propositions && 'Dites-le à voix haute.';
-  if (S.opt.voix) zone.append(h('div', { class: 'say' }, h('p', {}, h('b', {}, propositions && !q.sit ? 'Que savez-vous sur ce sujet ?' : 'Dites votre réponse à voix haute.')), aide && h('p', { class: 'small' }, aide)), btn('Voir les choix', montrer, 'main'));
-  else montrer();
+  zone.append(h('div', { class: 'say' }, h('p', {}, h('b', {}, propositions && !q.sit ? 'Que savez-vous sur ce sujet ?' : 'Dites votre réponse à voix haute.')), aide && h('p', { class: 'small' }, aide)), btn('Voir les choix', montrer, 'main'));
 }
 function finSession() {
   const { r, fait } = ses;

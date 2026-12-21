@@ -429,7 +429,7 @@ function infos() {
       h('li', {}, a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'Manuel du candidat'), ' (septembre 2026)')),
     h('p', { class: 'small soft' }, `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`),
     h('h2', {}, 'Projet libre'),
-    h('p', {}, 'Le code de l’application est public, sous licence libre AGPL. Chacun peut signaler une erreur ou proposer une amélioration.'),
+    h('p', {}, 'L’application est libre : son code est sous licence AGPL, ses questions et explications sous licence CC BY-SA. Chacun peut signaler une erreur ou proposer une amélioration.'),
     h('ul', {}, h('li', {}, a(DEPOT, 'Le projet sur GitHub')),
       h('li', {}, a(DEPOT + '/issues', 'Signaler une erreur'), ' (compte GitHub gratuit)')),
     preferences(),

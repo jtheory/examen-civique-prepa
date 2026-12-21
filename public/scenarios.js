@@ -1,3 +1,4 @@
+// Contenu sous licence CC BY-SA 4.0 (voir LICENSE-CC-BY-SA-4.0 et la section Licence du README).
 // Mises en situation : les vraies ne sont PAS publiées. Celles-ci sont des entraînements rédigés
 // pour cet outil à partir des règles du Livret du citoyen. Même format que questions.js.
 window.SITUATIONS = [

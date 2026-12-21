@@ -1,3 +1,4 @@
+// Contenu sous licence CC BY-SA 4.0 (voir LICENSE-CC-BY-SA-4.0 et la section Licence du README).
 // Frise des dates : seulement des dates du Livret du citoyen (page donnée), sauf celles marquées « hors livret » (page "").
 // Vérifier chaque date dans sources/livret-du-citoyen-2026.md avant d'en ajouter une. Les pages ne sont pas affichées dans l'appli.
 // e(identifiant, année, date affichée, texte, catégorie, page, importance, options)

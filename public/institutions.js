@@ -1,4 +1,5 @@
 'use strict';
+// Contenu sous licence CC BY-SA 4.0 (voir LICENSE-CC-BY-SA-4.0 et la section Licence du README).
 // Schéma des institutions : qui est élu, qui est nommé, pour combien de temps, et à quoi sert chacun.
 // Seulement ce que couvrent le Livret du citoyen (page donnée, non affichée dans l'appli) et le programme du Manuel du candidat :
 // un fait absent du livret s'écrit ['texte', 'hors livret'].

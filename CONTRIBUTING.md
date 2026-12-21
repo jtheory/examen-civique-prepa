@@ -43,4 +43,4 @@ L'application prépare à l'examen, rien de plus. Les sources officielles sont d
 
 ## Licence
 
-En proposant une contribution, vous acceptez qu'elle soit publiée sous la licence du projet, la [GNU AGPL v3 ou ultérieure](LICENSE).
+En proposant une contribution, vous acceptez qu'elle soit publiée sous les licences du projet : la [GNU AGPL v3 ou ultérieure](LICENSE) pour le code, la [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0) pour le contenu (questions, explications, mises en situation, frise, institutions, fiches). Le détail est dans le [README](README.md#licence).

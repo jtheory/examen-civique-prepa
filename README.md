@@ -78,8 +78,15 @@ Le projet est libre : erreurs signalées, corrections et améliorations sont les
 
 ## Licence
 
-Copyright © 2026 jtheory et les contributeurs.
+Copyright © 2026 Rob Whelan et les contributeurs.
 
-Le code et le contenu rédigé pour l'application (choix de réponses, explications, mises en situation, fiches) sont publiés sous la licence [GNU Affero General Public License v3 ou ultérieure](LICENSE) (AGPL-3.0-or-later). Toute version modifiée mise en ligne doit publier son code source sous la même licence.
+Deux licences, selon ce qu'on réutilise :
 
-Ne sont pas couverts : les textes officiels reproduits dans `sources/` (Livret du citoyen, liste des questions, Manuel du candidat) et les intitulés officiels des questions, qui restent ceux de leurs auteurs, et les données Natural Earth, dans le domaine public.
+| Quoi | Licence |
+|---|---|
+| **Le code** : l'application (`public/app.js`, les `*-vue.js`, `fete.js`, `sw.js`, `index.html`, `style.css`…) et les `scripts/` | [GNU AGPL v3 ou ultérieure](LICENSE) (AGPL-3.0-or-later) |
+| **Le contenu** rédigé pour l'application : choix de réponses, explications et notes (`public/questions.js`), mises en situation (`public/scenarios.js`), frise (`public/frise.js`), schéma des institutions (`public/institutions.js`), réponses et fiches (`sources/examen-civique-questions.md`, `sources/fiches-revision.md`), logo et icônes | [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0) |
+
+En bref : une version modifiée de l'application mise en ligne doit publier son code sous AGPL. Le contenu peut être repris ailleurs (fiche, cours, autre application), modifié ou non, à condition de citer « Examen Civique, https://github.com/jtheory/examen-civique-prepa » et de le partager sous la même licence.
+
+Ne sont pas couverts : les textes officiels reproduits dans `sources/` (Livret du citoyen, liste des questions, Manuel du candidat) et les intitulés officiels des questions, qui restent ceux de leurs auteurs ; les données Natural Earth de la carte, dans le domaine public.

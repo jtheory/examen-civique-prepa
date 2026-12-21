@@ -1,3 +1,4 @@
+// Contenu sous licence CC BY-SA 4.0 (voir LICENSE-CC-BY-SA-4.0 et la section Licence du README).
 // Questions de connaissance : intitulés officiels (ministère de l'Intérieur, liste du 12/12/2025).
 // Les propositions de réponse et les explications sont rédigées pour cet outil : elles ne sont PAS officielles.
 // [notion, question, bonne réponse, [3 mauvaises réponses], page du livret (ou "" si hors livret), explication, 1 si plusieurs réponses possibles à l'oral]

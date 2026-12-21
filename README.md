@@ -16,7 +16,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 - **Examen blanc** aux conditions de l'examen réel : 40 questions en 45 minutes, même répartition par thème, mêmes règles.
 - **Repères** : une carte, une frise des dates et un schéma des institutions, auxquels les réponses renvoient.
 
-Aucune donnée n'est collectée : pas de compte, pas de statistiques de visite, tout reste sur l'appareil.
+L'application ne collecte aucune donnée : pas de compte, pas de statistiques de visite, les progrès restent sur l'appareil. Elle ne se connecte qu'à son propre site.
 
 ## Sources
 

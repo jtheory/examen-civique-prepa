@@ -1,6 +1,16 @@
 [build]
   publish = "public"
 
+# Sécurité : le navigateur refuse tout script, style, image ou connexion venant d'un autre site.
+# Les styles en ligne restent permis (largeurs des barres de progrès, hauteurs de la frise).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]

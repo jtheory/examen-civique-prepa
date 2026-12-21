@@ -1438,7 +1438,7 @@ function rendre() {
       a.getAttribute('href') === '#/' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'),
     );
   clearInterval(tic);
-  (ROUTES[location.hash.slice(2)] || accueil)();
+  (Object.hasOwn(ROUTES, location.hash.slice(2)) ? ROUTES[location.hash.slice(2)] : accueil)();
 }
 addEventListener('hashchange', rendre);
 rendre();

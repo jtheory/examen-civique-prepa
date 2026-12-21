@@ -343,12 +343,25 @@ function resultat() {
 }
 
 // ── Repères : ce qu'on consulte, à côté de l'entraînement ──
+// Chaque repère a son aperçu : on reconnaît d'un coup d'œil ce qu'on va ouvrir
 function reperes() {
+  const rep = (route, titre, question, texte, apercu) => h('button', { class: 'rep', type: 'button', onclick: () => aller(route) },
+    h('span', { class: 'apercu', 'aria-hidden': 'true' }, apercu), h('span', { class: 'rep-t' }, h('strong', {}, titre), h('span', { class: 'rep-q' }, question), h('span', { class: 'small soft' }, texte)));
+  // La frise en miniature : les grandes dates à leur place, quatre années écrites
+  const F = window.FRISE, d0 = 1789, d1 = 2002, x = an => `${100 * (an - d0) / (d1 - d0)}%`;
+  const frise = h('span', { class: 'mini-frise' }, h('i', { class: 'axe' }),
+    F.E.filter(e => e.z === 1 && e.an >= d0).map(e => h('i', { class: 'pt', style: `left:${x(e.an)}` })),
+    ['bastille', 'abolition-esclavage', 'loi-1905', 've-republique'].flatMap(id => [h('i', { class: 'pt grand', style: `left:${x(F.PAR_ID[id].an)}` }), h('b', { style: `left:${x(F.PAR_ID[id].an)}` }, String(F.PAR_ID[id].an))]));
+  // Le schéma en miniature, avec les couleurs de la légende : élu, élu par des élus, nommé
+  const puce = (cls, t) => h('span', { class: 'in-d ' + cls }, t);
+  const schema = h('span', { class: 'mini-inst' }, puce('autre', 'Les citoyens'), h('span', { class: 'fl-i' }, 'élisent ↓'),
+    h('span', { class: 'ligne-i' }, puce('direct', 'Président'), puce('direct', 'Députés')),
+    h('span', { class: 'ligne-i' }, puce('nomme', 'Gouvernement'), puce('indirect', 'Sénateurs')));
   page(h('h1', {}, 'Repères'),
     h('p', { class: 'small soft' }, 'Pour situer les réponses. Les questions vous y renvoient aussi après chaque réponse.'),
-    mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
-    mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
-    mode('Institutions', 'Qui est élu, qui est nommé, pour combien de temps : la France et l’Union européenne', () => aller('institutions')));
+    rep('carte', 'Carte', 'Où ?', 'Régions, outre-mer, fleuves, montagnes', CarteVue.creer({ vue: 'metropole', mini: true, noms: false })),
+    rep('frise', 'Frise des dates', 'Quand ?', 'De la Révolution à aujourd’hui', frise),
+    rep('institutions', 'Institutions', 'Qui décide ?', 'Qui est élu, qui est nommé, pour combien de temps', schema));
 }
 
 // ── Carte ───────────────────────────────────────────────

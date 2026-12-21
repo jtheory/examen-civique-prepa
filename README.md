@@ -7,21 +7,16 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 ## Démarrage rapide
 
 1. Ouvrir **https://examen-civique-prepa.netlify.app/** sur son téléphone (ou un ordinateur).
-2. L'installer, si on veut, comme une application : sur iPhone, Partager puis « Sur l'écran d'accueil » ; sur Android, menu ⋮ puis « Installer l'application ». Elle marche ensuite hors connexion.
-3. Commencer par **Entraînement**, puis passer un **Examen blanc** quand on se sent prêt. Les progrès restent sur l'appareil.
+2. L'installer, si on veut, comme une application (les instructions sont sur l'accueil). Elle marche ensuite hors connexion.
+3. S'entraîner par thème, puis passer un **examen blanc** quand on se sent prêt. Les progrès restent sur l'appareil.
 
-Pour partager l'application : page **Infos et partage**, en bas de l'accueil (QR code et lien).
+## Ce qu'on y trouve
 
-Développeurs : voir [Développement](#développement) pour la lancer en local, et [CONTRIBUTING.md](CONTRIBUTING.md) pour contribuer.
+- **Entraînement** par thème, à voix haute d'abord, avec les questions de connaissance et les mises en situation. Les réponses sont corrigées d'après le Livret du citoyen, à la page indiquée.
+- **Examen blanc** aux conditions de l'examen réel : 40 questions en 45 minutes, même répartition par thème, mêmes règles.
+- **Repères** : une carte, une frise des dates et un schéma des institutions, auxquels les réponses renvoient.
 
-## Fonctionnalités
-
-- **Entraînement** : on coche un ou plusieurs thèmes (chacun avec ses progrès), puis on choisit toutes les questions ou seulement celles à revoir, et combien. On répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
-- **Après chaque réponse**, les mauvaises réponses qui désignent autre chose (une date, une personne, une institution…) affichent ce qu'elles sont vraiment : « Le 6 juin 1944 — Débarquement en Normandie ».
-- **Repères** : la carte, la frise des dates et le schéma des institutions, à consulter librement.
-- **Carte** : la métropole (régions, fleuves, montagnes, mers, villes) et l'outre-mer, avec seulement ce que demandent les questions. Après une question de géographie, la carte zoome sur la bonne réponse (et sur votre choix s'il était faux) ; un « atlas » montre chaque zone d'outre-mer.
-- **Examen blanc** : 40 questions en 45 minutes, avec la répartition par thème et les règles de navigation de l'examen réel.
-- **Ambiance** : « Sobre » par défaut (ni animation ni son) ; « Ludique » fête les bonnes réponses (confettis, sons synthétisés, score qui défile après l'examen blanc avec des points bonus au-delà de 32). Réglable dans Entraînement ou dans Infos et partage ; les animations respectent le réglage « réduire les animations » du téléphone.
+Aucune donnée n'est collectée : pas de compte, pas de statistiques de visite, tout reste sur l'appareil.
 
 ## Sources
 
@@ -37,20 +32,7 @@ Le ministère ne publie ni les choix de réponses, ni de corrigé, ni les mises 
 
 ## Développement
 
-HTML, CSS et JavaScript, sans dépendance ni compilation.
-
-```
-public/               le site, publié tel quel
-  questions.js        questions de connaissance
-  scenarios.js        mises en situation
-  app.js              l'application
-  fete.js             ambiance ludique : animations et sons
-  carte.js            données de la carte (générées, voir scripts/construire-carte.js)
-  carte-vue.js        affichage de la carte : zoom, gestes, lien avec les questions
-  sw.js               fonctionnement hors connexion
-scripts/              vérification des questions, construction de la carte
-sources/              texte extrait des PDF officiels et fiches (PDF non versionnés)
-```
+HTML, CSS et JavaScript, sans dépendance ni compilation. Le dossier `public/` est le site, publié tel quel par Netlify.
 
 Lancer en local, puis ouvrir http://localhost:8123 :
 
@@ -58,23 +40,16 @@ Lancer en local, puis ouvrir http://localhost:8123 :
 python3 -m http.server 8123 --directory public
 ```
 
-Vérifier les questions après une modification :
+À savoir avant de modifier :
 
-```bash
-node scripts/verifier-questions.js
-```
-
-Netlify publie le dossier `public` (voir `netlify.toml`). Si un fichier est ajouté ou renommé dans `public`, mettre à jour la liste de `sw.js`.
-
-Attention : l'identifiant d'une question dépend de son intitulé. Modifier un intitulé efface les progrès enregistrés pour cette question.
-
-## Carte
-
-Données [Natural Earth](https://www.naturalearthdata.com/) (domaine public). Pour reconstruire `public/carte.js`, suivre l'en-tête de `scripts/construire-carte.js`. Les lieux et les intitulés de réponses qui les désignent sont définis dans ce script.
+- Après une modification des questions ou des mises en situation, lancer `node scripts/verifier-questions.js`.
+- Dans `public/sw.js` (fonctionnement hors connexion), changer le numéro de `CACHE` à chaque modification de `public/`, sinon les téléphones gardent l'ancienne version ; ajouter à sa liste tout fichier ajouté ou renommé dans `public/`.
+- L'identifiant d'une question dépend de son intitulé : modifier un intitulé efface les progrès enregistrés pour cette question.
+- `public/carte.js` est généré à partir des données [Natural Earth](https://www.naturalearthdata.com/) (domaine public) : modifier les lieux dans `scripts/construire-carte.js` et reconstruire comme l'explique son en-tête.
 
 ## Contribuer
 
-Le projet est libre : erreurs signalées, corrections et améliorations sont les bienvenues. Pour signaler une erreur, [ouvrir une issue](https://github.com/jtheory/examen-civique-prepa/issues). Pour proposer une modification, lire [CONTRIBUTING.md](CONTRIBUTING.md).
+Le projet est libre : erreurs signalées, corrections et améliorations sont les bienvenues. Pour signaler une erreur, [ouvrir une issue](https://github.com/jtheory/examen-civique-prepa/issues/new/choose), en français ou en anglais. Pour proposer une modification, lire [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
@@ -84,8 +59,8 @@ Deux licences, selon ce qu'on réutilise :
 
 | Quoi | Licence |
 |---|---|
-| **Le code** : l'application (`public/app.js`, les `*-vue.js`, `fete.js`, `sw.js`, `index.html`, `style.css`…) et les `scripts/` | [GNU AGPL v3 ou ultérieure](LICENSE) (AGPL-3.0-or-later) |
-| **Le contenu** rédigé pour l'application : choix de réponses, explications et notes (`public/questions.js`), mises en situation (`public/scenarios.js`), frise (`public/frise.js`), schéma des institutions (`public/institutions.js`), réponses et fiches (`sources/examen-civique-questions.md`, `sources/fiches-revision.md`), logo et icônes | [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0) |
+| **Le code** : l'application et les scripts | [GNU AGPL v3 ou ultérieure](LICENSE) (AGPL-3.0-or-later) |
+| **Le contenu** rédigé pour l'application : choix de réponses, explications et notes, mises en situation, frise, schéma des institutions, réponses et fiches de `sources/`, logo et icônes | [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0) |
 
 En bref : une version modifiée de l'application mise en ligne doit publier son code sous AGPL. Le contenu peut être repris ailleurs (fiche, cours, autre application), modifié ou non, à condition de citer « Examen Civique, https://github.com/jtheory/examen-civique-prepa » et de le partager sous la même licence.
 

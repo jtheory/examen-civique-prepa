@@ -4,7 +4,7 @@ Examen Civique est un projet libre et gratuit. Toute aide est la bienvenue : sig
 
 ## Signaler une erreur
 
-Le plus utile, et le plus simple. [Ouvrir une issue](https://github.com/jtheory/examen-civique-prepa/issues) en indiquant :
+Le plus utile, et le plus simple. [Ouvrir une issue](https://github.com/jtheory/examen-civique-prepa/issues/new/choose), en français ou en anglais, en indiquant :
 
 - la question (son intitulé, ou une capture d'écran) ;
 - ce qui ne va pas, et si possible la page du Livret du citoyen qui le montre.

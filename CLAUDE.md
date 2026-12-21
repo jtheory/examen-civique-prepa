@@ -2,7 +2,9 @@
 
 ## Git
 
-Commit and push directly on `main`, with the email `github@jtheory.com` (`git config user.email github@jtheory.com`).
+Only when `origin` is `jtheory/examen-civique-prepa` itself (the maintainer's sessions): commit and push directly on `main`, with the email `github@jtheory.com` (`git config user.email github@jtheory.com`).
+
+In a fork or a contributor's clone, keep your own git identity, work on a branch and open a pull request (see `CONTRIBUTING.md`).
 
 ## Design
 

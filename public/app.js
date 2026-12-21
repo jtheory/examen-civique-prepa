@@ -421,7 +421,7 @@ function infos() {
     h('h2', {}, 'Projet libre'),
     h('p', {}, 'L’application est libre : son code est sous licence AGPL, ses questions et explications sous licence CC BY-SA. Chacun peut signaler une erreur ou proposer une amélioration.'),
     h('ul', {}, h('li', {}, a(DEPOT, 'Le projet sur GitHub')),
-      h('li', {}, a(DEPOT + '/issues', 'Signaler une erreur'), ' (compte GitHub gratuit)')),
+      h('li', {}, a(DEPOT + '/issues/new?template=erreur.yml', 'Signaler une erreur'), ' (compte GitHub gratuit)')),
     preferences(),
     h('h2', {}, 'Vos données'),
     h('p', {}, 'Vos progrès restent sur cet appareil.'),

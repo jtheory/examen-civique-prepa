@@ -1,6 +1,9 @@
 # Sources
 
-Les PDF officiels ne sont pas dans le dépôt (trop lourds, `*.pdf` est dans `.gitignore`). Leur contenu est ici, en texte. **Pas besoin des PDF pour travailler.**
+Documents de référence, pour rédiger et vérifier le contenu de l'application. **L'application ne les utilise pas** : ses questions et ses réponses sont dans `public/`, et ce sont elles qui font foi.
+
+- Trois textes **extraits des documents officiels** (livret, liste des questions, manuel), fidèlement : voir « À savoir » plus bas. Les PDF ne sont pas dans le dépôt, qui est public ; leur texte suffit pour travailler.
+- Deux textes **rédigés pour le projet** (réponses courtes, fiches de révision), d'après ces documents. Ce sont des notes de travail : elles peuvent être en retard sur l'application.
 
 | Fichier | Contenu | Document d'origine |
 |---|---|---|

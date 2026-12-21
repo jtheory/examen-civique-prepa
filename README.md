@@ -4,6 +4,18 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 
 **Outil d'étude personnel et non officiel**, sans lien avec le ministère de l'Intérieur ni France Éducation international.
 
+## Démarrage rapide
+
+1. Ouvrir **https://examen-civique-prepa.netlify.app/** sur son téléphone (ou un ordinateur).
+2. L'installer, si on veut, comme une application : sur iPhone, Partager puis « Sur l'écran d'accueil » ; sur Android, menu ⋮ puis « Installer l'application ». Elle marche ensuite hors connexion.
+3. Commencer par **Entraînement**, puis passer un **Examen blanc** quand on se sent prêt. Les progrès restent sur l'appareil.
+
+Pour partager l'application : page **Infos** (QR code et lien).
+
+Développeurs : voir [Développement](#développement) pour la lancer en local.
+
+## Fonctionnalités
+
 - **Entraînement** : on répond à voix haute, puis on affiche les choix. Après une bonne réponse, on choisit « Je la savais » ou « À revoir » ; les questions à revoir reviennent en premier.
 - **Après chaque réponse**, les mauvaises réponses qui désignent autre chose (une date, une personne, une institution…) affichent ce qu'elles sont vraiment : « Le 6 juin 1944 — Débarquement en Normandie ».
 - **Carte** : la métropole (régions, fleuves, montagnes, mers, villes) et l'outre-mer, avec seulement ce que demandent les questions. Après une question de géographie, la carte zoome sur la bonne réponse (et sur votre choix s'il était faux) ; un « atlas » montre chaque zone d'outre-mer.

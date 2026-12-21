@@ -37,6 +37,7 @@ L'application prépare à l'examen, rien de plus. Les sources officielles sont d
 ## Règles pour le code et le design
 
 - Si un fichier est ajouté ou renommé dans `public/`, mettre à jour la liste de `public/sw.js`. Changer le numéro de `CACHE` dans `sw.js` à chaque modification de `public/`, pour que les téléphones reçoivent la nouvelle version.
+- Formater le code avec Prettier (réglages dans `.prettierrc`) : `npx prettier --write public/app.js public/style.css`.
 - L'ambiance « Sobre » reste sobre : ni animation ni son. Les fêtes sont pour « Ludique » seulement (`public/fete.js`).
 - Pas de bande de couleur sur un côté d'une boîte arrondie pour signaler un encadré : utiliser une forme, un fond ou une icône.
 - Ne jamais ajouter de PDF au dépôt (il est public) : ajouter son texte dans `sources/`.

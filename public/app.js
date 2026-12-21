@@ -106,10 +106,10 @@ function accueil() {
     h('header', { class: 'hero' }, h('img', { src: 'logo.svg', alt: '', width: '85', height: '110' }), h('div', {}, h('h1', {}, 'Examen Civique'), h('p', {}, 'Entraînement non officiel pour la naturalisation'))),
     ses && !S.exam ? mode('Reprendre la séance', `Encore ${ses.file.length} question${ses.file.length > 1 ? 's' : ''}`, () => aller('entrainement/session'), 'fort') :
     S.exam ? mode('Reprendre l’examen blanc', `Temps restant : ${mmss(S.exam.fin - (S.exam.pause || Date.now()))}`, () => aller('examen/passer'), 'fort')
-      : rev.length ? mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort')
-        : mode(debut ? 'Commencer' : 'Continuer l’entraînement', `${S.opt.nb} questions, à voix haute`, () => demarrer(prioriser(QS, +S.opt.nb)), 'fort'),
+      : rev.length > 0 && mode(`Revoir ${Math.min(rev.length, 20)} question${rev.length > 1 ? 's' : ''}`, 'Vos erreurs et les questions que vous avez marquées', () => demarrer(prioriser(rev, 20)), 'fort'),
+    // Puis l'entraînement, puis l'examen blanc ; au tout début, l'entraînement est le bouton principal
+    mode('S’entraîner par thème', debut ? 'Un thème ou tous, 10, 20 ou 40 questions' : `Vos ${QS.length} questions :`, () => aller('entrainement'), debut ? (ses ? '' : 'fort') : 'progres', !debut && barre(c, QS.length), !debut && chiffres(c, QS.length)),
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
-    mode('S’entraîner par thème', debut ? 'Un thème ou tous, 10, 20 ou 40 questions' : `Vos ${QS.length} questions :`, () => aller('entrainement'), 'progres', !debut && barre(c, QS.length), !debut && chiffres(c, QS.length)),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),

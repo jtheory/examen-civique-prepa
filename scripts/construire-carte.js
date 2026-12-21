@@ -174,6 +174,9 @@ const VUES = {
   for (const f of monts) ajouter(idMont[f.properties.NAME], f.geometry, 0);
   for (const f of fleuves) ajouter(idFleuve[f.properties.name], f.geometry, 1);
   for (const f of mers) ajouter(idMer[f.properties.name], f.geometry, 0);
+  // Pays étrangers nommés : leur contour (invisible, sauf quand le pays est une réponse) et leur boîte, pour cadrer le pays entier
+  const idPays = { MDG: 'madagascar', BRA: 'bresil', SUR: 'suriname', ESP: 'espagne', ITA: 'italie', CHE: 'suisse', DEU: 'allemagne', BEL: 'belgique', GBR: 'royaume-uni' };
+  for (const [fs, dec] of [[etr10, 1], [etr50, 0]]) for (const f of fs) if (idPays[f.properties.ADM0_A3]) ajouter(idPays[f.properties.ADM0_A3], f.geometry, dec);
   const terre = etr50.map(f => chemin(f.geometry, 0)).join('') + etr10.map(f => chemin(f.geometry, 1)).join('');
 
   const r = v => Math.round(v * 10) / 10;

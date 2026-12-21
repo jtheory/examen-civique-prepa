@@ -100,10 +100,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .plein .carte-plan{flex:1;aspect-ratio:auto;max-height:none}.carte-ouverte{overflow:hidden}
 .plan .eau{fill:var(--eau)}.plan .etr{fill:var(--etr);stroke:var(--etrbord);stroke-width:.7;vector-effect:non-scaling-stroke}
 .plan :is(.f-region,.f-terr){fill:var(--fr);stroke:var(--frbord);stroke-width:.8;vector-effect:non-scaling-stroke}
-.plan .f-mer{fill:transparent}.plan .f-mont{fill:var(--relief);opacity:.22}
+.plan :is(.f-mer,.f-pays){fill:transparent}.plan .f-mont{fill:var(--relief);opacity:.22}
 .plan .f-fleuve{fill:none;stroke:var(--mer);stroke-width:1.5;vector-effect:non-scaling-stroke;opacity:.8}.plan[data-n="1"] .f-fleuve{display:none}
 .plan :is(.f-region,.f-terr).ctx{fill:var(--tint)}
-.plan :is(.f-region,.f-terr,.f-mer).bon{fill:var(--okbg);stroke:var(--ok);stroke-width:2}.plan :is(.f-region,.f-terr,.f-mer).faux{fill:var(--kobg);stroke:var(--ko);stroke-width:2}
+.plan :is(.f-region,.f-terr,.f-mer,.f-pays).bon{fill:var(--okbg);stroke:var(--ok);stroke-width:2}.plan :is(.f-region,.f-terr,.f-mer,.f-pays).faux{fill:var(--kobg);stroke:var(--ko);stroke-width:2}
 .plan .f-mer:is(.bon,.faux){fill-opacity:.75}.plan .f-mont.bon{fill:var(--ok);opacity:.4}.plan .f-mont.faux{fill:var(--ko);opacity:.35}
 .plan .f-fleuve.bon{stroke:var(--ok);stroke-width:3.5;opacity:1}.plan .f-fleuve.faux{stroke:var(--ko);stroke-width:3;opacity:1}
 .plan text{font:600 11.5px system-ui,-apple-system,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;stroke-linejoin:round}

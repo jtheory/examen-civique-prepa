@@ -12,7 +12,7 @@ Application web (PWA) d'entraînement à l'examen civique de la **naturalisation
 
 Pour partager l'application : page **Infos et partage**, en bas de l'accueil (QR code et lien).
 
-Développeurs : voir [Développement](#développement) pour la lancer en local.
+Développeurs : voir [Développement](#développement) pour la lancer en local, et [CONTRIBUTING.md](CONTRIBUTING.md) pour contribuer.
 
 ## Fonctionnalités
 
@@ -71,3 +71,15 @@ Attention : l'identifiant d'une question dépend de son intitulé. Modifier un i
 ## Carte
 
 Données [Natural Earth](https://www.naturalearthdata.com/) (domaine public). Pour reconstruire `public/carte.js`, suivre l'en-tête de `scripts/construire-carte.js`. Les lieux et les intitulés de réponses qui les désignent sont définis dans ce script.
+
+## Contribuer
+
+Le projet est libre : erreurs signalées, corrections et améliorations sont les bienvenues. Pour signaler une erreur, [ouvrir une issue](https://github.com/jtheory/examen-civique-prepa/issues). Pour proposer une modification, lire [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+Copyright © 2026 jtheory et les contributeurs.
+
+Le code et le contenu rédigé pour l'application (choix de réponses, explications, mises en situation, fiches) sont publiés sous la licence [GNU Affero General Public License v3 ou ultérieure](LICENSE) (AGPL-3.0-or-later). Toute version modifiée mise en ligne doit publier son code source sous la même licence.
+
+Ne sont pas couverts : les textes officiels reproduits dans `sources/` (Livret du citoyen, liste des questions, Manuel du candidat) et les intitulés officiels des questions, qui restent ceux de leurs auteurs, et les données Natural Earth, dans le domaine public.

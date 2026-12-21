@@ -415,6 +415,7 @@ function infos() {
   const a = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
   const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
   const lien = 'https://examen-civique-prepa.netlify.app/';
+  const DEPOT = 'https://github.com/jtheory/examen-civique-prepa';
   const copier = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(lien); copier.textContent = 'Lien copié'; } catch { prompt('Copiez ce lien :', lien); } } }, 'Copier le lien');
   pageJeu(h('div', { class: 'bar' }, fermer('Fermer', () => aller('')), h('span', {})), h('h1', {}, 'Infos'),
     h('p', {}, 'Une application gratuite et indépendante pour préparer l’examen civique de la naturalisation.'),
@@ -427,6 +428,10 @@ function infos() {
       h('li', {}, a(DG + 'livret-du-citoyen.html', 'Livret du citoyen'), ' (2026)'),
       h('li', {}, a('https://www.france-education-international.fr/document/manuelcandidatexamencivique', 'Manuel du candidat'), ' (septembre 2026)')),
     h('p', { class: 'small soft' }, `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`),
+    h('h2', {}, 'Projet libre'),
+    h('p', {}, 'Le code de l’application est public, sous licence libre AGPL. Chacun peut signaler une erreur ou proposer une amélioration.'),
+    h('ul', {}, h('li', {}, a(DEPOT, 'Le projet sur GitHub')),
+      h('li', {}, a(DEPOT + '/issues', 'Signaler une erreur'), ' (compte GitHub gratuit)')),
     preferences(),
     h('h2', {}, 'Vos données'),
     h('p', {}, 'Vos progrès restent sur cet appareil.'),

@@ -316,25 +316,23 @@ function accueil() {
             h(
               'tbody',
               {},
-              S.exams
-                .slice(0, 5)
-                .map((x) =>
+              S.exams.slice(0, 5).map((x) =>
+                h(
+                  'tr',
+                  {},
                   h(
-                    'tr',
+                    'td',
                     {},
-                    h(
-                      'td',
-                      {},
-                      new Date(x.d).toLocaleString('fr-FR', {
-                        day: 'numeric',
-                        month: 'long',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
-                    ),
-                    h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)),
+                    new Date(x.d).toLocaleString('fr-FR', {
+                      day: 'numeric',
+                      month: 'long',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
                   ),
+                  h('td', {}, h('b', { class: x.s >= SEUIL ? 'vert' : '' }, `${x.s}/40`)),
                 ),
+              ),
             ),
           ),
         ),
@@ -1297,6 +1295,7 @@ function infos() {
   const DG = 'https://www.immigration.interieur.gouv.fr/documentation/guides-textes-et-brochures/';
   const lien = 'https://examen-civique-prepa.netlify.app/';
   const DEPOT = 'https://github.com/jtheory/examen-civique-prepa';
+  const VERIFIE = '19 décembre 2026'; // aussi dans le README ; voir « Keeping up to date » dans CLAUDE.md
   const copier = h(
     'button',
     {
@@ -1363,7 +1362,7 @@ function infos() {
     h(
       'p',
       { class: 'small soft' },
-      `Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`,
+      `Dernière vérification des sources : ${VERIFIE}. Les choix de réponses, les explications et les ${window.SITUATIONS.length} mises en situation sont rédigés pour l’application, avec l’aide d’une IA.`,
     ),
     h('h2', {}, 'Projet libre'),
     h(

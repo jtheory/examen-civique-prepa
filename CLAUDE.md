@@ -13,7 +13,7 @@ Commit and push directly on `main`, with the email `github@jtheory.com` (`git co
 
 `public/carte.js` is generated: edit places in `scripts/construire-carte.js`, then rebuild as its header explains. Don't hand-edit `carte.js`.
 
-Answers point to the map and the timeline by ID, in `public/questions.js`: `@place` for a place of `construire-carte.js`, `#date` for a date of `public/frise.js` (see the comments at the top of `questions.js`). `scripts/verifier-questions.js` checks the links.
+Answers point to the map, the timeline and the institutions diagram by ID, in `public/questions.js`: `@place` for a place of `construire-carte.js`, `#date` for a date of `public/frise.js`, `%box` for a box of `public/institutions.js` (see the comments at the top of `questions.js`). `scripts/verifier-questions.js` checks the links.
 
 ## Content
 

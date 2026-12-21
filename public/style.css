@@ -145,3 +145,38 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .fl-ev.bon .fl-date b{color:var(--ok)}.fl-ev.bon .fl-pt{background:var(--ok)}.fl-ev.faux .fl-date b{color:var(--ko)}.fl-ev.faux .fl-pt{background:var(--ko)}
 .fl-tag{display:inline-block;margin-left:.4rem;font-size:.76rem;font-weight:800;white-space:nowrap}.bon .fl-tag{color:var(--ok)}.faux .fl-tag{color:var(--ko)}.seule .fl-tag{margin-left:0}
 .fl-ev.choisi{background:var(--tint);border-radius:10px}
+
+/* Institutions : des cases empilées, des flèches nommées (« élisent », « nomme ») ; la désignation se lit à la forme de l'étiquette */
+.in-bloc{--fond:var(--bg)}.in-bloc.boite{--fond:var(--card);height:360px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;background:var(--card);margin:1rem 0;padding:0 .6rem .8rem}
+.in-sec{margin:0 0 1.2rem}.in-sec:last-child{margin:0}
+.in-st{font-size:1.15rem;font-weight:800;margin:1.5rem 0 .6rem}.boite .in-st{font-size:1rem;margin:.9rem 0 .5rem}.in-st span{display:block;font-size:.85rem;font-weight:500;color:var(--soft)}
+.in-n,.in-g,.in-renvoi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:.55rem .65rem;line-height:1.3}
+.boite .in-n,.boite .in-renvoi{background:var(--bg)}
+.in-n+.in-n,.in-g+.in-n,.in-n+.in-g,.in-g .in-n+.in-n{margin-top:.5rem}
+.in-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem}.in-t b{font-size:.98rem}.in-s{font-size:.82rem;color:var(--soft)}
+.in-badges{display:flex;flex-wrap:wrap;gap:.25rem;margin:.35rem 0 .1rem}
+.in-d,.in-m{display:inline-block;font-size:.74rem;font-weight:700;line-height:1.2;padding:.18rem .5rem;border-radius:99px;border:1.5px solid transparent}
+.in-d.direct{background:var(--plein);color:var(--on)}.in-d.indirect{background:var(--tint);color:var(--ink);border-color:var(--plein)}
+.in-d.nomme{border:1.5px dashed var(--soft);color:var(--ink)}.in-d.autre{background:var(--line);color:var(--ink)}
+.in-m{background:var(--midbg);color:var(--midtxt)}
+.in-r{font-size:.86rem;margin:.3rem 0 0}.in-f{font-size:.82rem;color:var(--soft);margin:.35rem 0 0;padding-left:1rem}.in-f li{margin:.15rem 0}
+.in-hl{display:inline-block;font-size:.7rem;font-weight:700;padding:0 .35rem;border-radius:6px;background:var(--line);color:var(--soft);white-space:nowrap}
+.in-g{background:var(--tint);border-color:transparent;padding:.5rem}.in-gt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .45rem;padding:0 .15rem}.in-g>.in-r{padding:0 .15rem;margin:.15rem 0 .5rem}
+.in-g .in-n{background:var(--card)}
+.in-cols{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:start}
+.in-ct{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:1rem 0 .1rem}.in-ct span{display:block;font-weight:500;letter-spacing:0;text-transform:none;font-size:.82rem}
+.in-titre{margin:1.1rem 0 .4rem}
+.in-grille{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}.in-grille .in-n{margin:0}
+.in-n.simple .in-t b{font-size:.9rem}.in-n.simple .in-r{font-size:.8rem;color:var(--soft)}
+/* Flèche vers le bas, avec son verbe */
+.in-l{position:relative;display:flex;justify-content:center;padding:.35rem 0 .55rem;font-size:.8rem;font-style:italic;color:var(--soft)}
+.in-l::before{content:'';position:absolute;left:50%;top:0;bottom:6px;width:2px;margin-left:-1px;background:var(--soft)}
+.in-l::after{content:'';position:absolute;left:50%;bottom:0;margin-left:-5px;border:5px solid transparent;border-top:7px solid var(--soft);border-bottom:0}
+.in-l span{position:relative;background:var(--fond);padding:.05rem .35rem}.in-g .in-l span{background:var(--tint)}
+.in-renvoi{display:block;width:100%;margin-top:.6rem;text-align:left;font-size:.82rem;color:var(--accent);border-style:dashed}
+.in-legende{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 0}
+/* Après une question */
+.in-n.bon,.in-g.bon{border-color:var(--ok);background:var(--okbg)}.in-n.faux,.in-g.faux{border-color:var(--ko);background:var(--kobg)}.in-n.ctx{border-color:var(--accent)}
+.in-tag{font-size:.74rem;font-weight:800;white-space:nowrap}.bon>*>.in-tag{color:var(--ok)}.faux>*>.in-tag{color:var(--ko)}
+.focus .in-n:not(.bon,.faux,.ctx):not(:is(.bon,.faux) .in-n){opacity:.5}
+.in-n.choisi{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}

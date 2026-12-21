@@ -11,15 +11,16 @@ const DUREE = 45 * 60 * 1000, SEUIL = 32;
 const themeDe = n => THEMES.findIndex(t => n in t[1]);
 const hash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 // Un choix est un texte, ou [texte, note, liens] : une mauvaise réponse peut porter une note (« Débarquement en Normandie »),
-// et tout choix des liens, vers une date de la frise (« #debarquement », « #- » pour aucune) ou un lieu de la carte (« @normandie »).
-// Les lieux après le premier, sur la bonne réponse, sont des repères montrés avec elle (la région d'un chef-lieu…)
+// et tout choix des liens, vers une date de la frise (« #debarquement », « #- » pour aucune), un lieu de la carte (« @normandie »)
+// ou une case du schéma des institutions (« %senat »).
+// Les lieux et les cases après le premier, sur la bonne réponse, sont des repères montrés avec elle (la région d'un chef-lieu…)
 const choixLu = x => {
-  const [t, ...r] = [].concat(x), lieux = r.filter(s => s.startsWith('@')).map(s => s.slice(1));
-  return { t, note: r.find(s => !/^[#@]/.test(s)), date: r.find(s => s.startsWith('#'))?.slice(1), lieu: lieux[0], reperes: lieux.slice(1) };
+  const [t, ...r] = [].concat(x), liens = c => r.filter(s => s.startsWith(c)).map(s => s.slice(1)), lieux = liens('@'), inst = liens('%');
+  return { t, note: r.find(s => !/^[#@%]/.test(s)), date: r.find(s => s.startsWith('#'))?.slice(1), lieu: lieux[0], reperes: lieux.slice(1), inst: inst[0], instCtx: inst.slice(1) };
 };
 const QS = [...window.CONNAISSANCES, ...window.SITUATIONS].map(([n, t, a, w, p, e, m]) => {
   const cs = [a, ...w].map(choixLu), par = k => Object.fromEntries(cs.filter(c => c[k]).map(c => [c.t, c[k]]));
-  return { id: hash(t), n, t, a: cs[0].t, w: cs.slice(1).map(c => c.t), no: par('note'), date: par('date'), lieu: par('lieu'), reperes: cs[0].reperes,
+  return { id: hash(t), n, t, a: cs[0].t, w: cs.slice(1).map(c => c.t), no: par('note'), date: par('date'), lieu: par('lieu'), reperes: cs[0].reperes, inst: par('inst'), instCtx: cs[0].instCtx,
     p, e, m, th: themeDe(n), sit: n.startsWith('sit') };
 });
 const parId = Object.fromEntries(QS.map(q => [q.id, q]));
@@ -70,8 +71,11 @@ const page = (...k) => { document.body.classList.remove('jeu'); app.replaceChild
 const pageJeu = (...k) => { page(...k); document.body.classList.add('jeu'); }; // sans la barre de navigation
 const note = (q, o) => o !== q.a && q.no[o] && h('span', { class: 'onote' }, q.no[o]); // ce que désigne vraiment une mauvaise réponse
 const ref = q => q.p ? `Livret du citoyen, p. ${q.p}` : 'Hors livret';
-// Après une réponse : la carte si la question porte sur un lieu, la frise si la réponse est une année
-const illustration = (q, choix) => { const l = CarteVue.pour(q), d = !l && FriseVue.pour(q); return l ? CarteVue.creer({ focus: l, choix }) : d ? FriseVue.creer({ focus: d, choix }) : null; };
+// Après une réponse : la carte si la question porte sur un lieu, le schéma si elle porte sur une institution, la frise si la réponse est une année
+const illustration = (q, choix) => {
+  const l = CarteVue.pour(q), i = !l && InstitutionsVue.pour(q), d = !l && !i && FriseVue.pour(q);
+  return l ? CarteVue.creer({ focus: l, choix }) : i ? InstitutionsVue.creer({ focus: i, choix }) : d ? FriseVue.creer({ focus: d, choix }) : null;
+};
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ── Accueil ─────────────────────────────────────────────
@@ -103,6 +107,7 @@ function accueil() {
     !S.exam && mode('Examen blanc', '40 questions en 45 minutes, comme à l’examen officiel', () => aller('examen')),
     mode('Carte', 'L’outre-mer, les régions, les fleuves et les montagnes', () => aller('carte')),
     mode('Frise des dates', 'Les dates à connaître, de la Révolution à aujourd’hui', () => aller('frise')),
+    mode('Institutions', 'Qui est élu, qui est nommé, pour combien de temps : la France et l’Union européenne', () => aller('institutions')),
     !installee() && h('details', { class: 'carte', open: debut }, h('summary', {}, 'Installer sur votre téléphone'),
       installer && btn('Installer l’application', async () => { installer.prompt(); await installer.userChoice; installer = null; rendre(); }),
       h('ul', {}, h('li', {}, h('b', {}, 'iPhone : '), 'dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'), h('li', {}, h('b', {}, 'Android : '), 'dans Chrome, ouvrez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')),
@@ -373,6 +378,15 @@ function frise() {
     })));
 }
 
+// ── Institutions ────────────────────────────────────────
+function institutions() {
+  const D = h('span', { class: 'in-d direct' }, 'Élu au suffrage direct'), Ind = h('span', { class: 'in-d indirect' }, 'Élu par des élus'), N = h('span', { class: 'in-d nomme' }, 'Nommé');
+  page(h('h1', {}, 'Institutions'),
+    h('p', { class: 'small soft' }, 'Qui est élu, qui est nommé, pour combien de temps, et à quoi il sert.'),
+    h('p', { class: 'in-legende' }, D, Ind, N),
+    InstitutionsVue.creer({ libre: true }));
+}
+
 // ── À propos ────────────────────────────────────────────
 function infos() {
   const a = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
@@ -397,7 +411,7 @@ function infos() {
 }
 
 // ── Navigation ──────────────────────────────────────────
-const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'frise': frise, 'infos': infos };
+const ROUTES = { '': accueil, 'entrainement': reglages, 'entrainement/session': session, 'examen': introExamen, 'examen/passer': examen, 'examen/resultat': resultat, 'carte': carte, 'frise': frise, 'institutions': institutions, 'infos': infos };
 function rendre() {
   const r = location.hash.slice(2).split('/')[0];
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#/' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

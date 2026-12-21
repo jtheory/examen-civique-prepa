@@ -347,11 +347,9 @@ function resultat() {
 function reperes() {
   const rep = (route, titre, question, texte, apercu) => h('button', { class: 'rep', type: 'button', onclick: () => aller(route) },
     h('span', { class: 'apercu', 'aria-hidden': 'true' }, apercu), h('span', { class: 'rep-t' }, h('strong', {}, titre), h('span', { class: 'rep-q' }, question), h('span', { class: 'small soft' }, texte)));
-  // La frise en miniature : les grandes dates à leur place, quatre années écrites
-  const F = window.FRISE, d0 = 1789, d1 = 2002, x = an => `${100 * (an - d0) / (d1 - d0)}%`;
-  const frise = h('span', { class: 'mini-frise' }, h('i', { class: 'axe' }),
-    F.E.filter(e => e.z === 1 && e.an >= d0).map(e => h('i', { class: 'pt', style: `left:${x(e.an)}` })),
-    ['bastille', 'abolition-esclavage', 'loi-1905', 've-republique'].flatMap(id => [h('i', { class: 'pt grand', style: `left:${x(F.PAR_ID[id].an)}` }), h('b', { style: `left:${x(F.PAR_ID[id].an)}` }, String(F.PAR_ID[id].an))]));
+  // La frise en miniature, comme la vraie : l'année, le point sur la ligne, l'événement (coupé au bord)
+  const frise = h('span', { class: 'mini-frise' }, window.FRISE.E.filter(e => e.z === 1 && e.an >= 1789).slice(0, 7).map(e =>
+    h('span', { class: 'ev' }, h('b', {}, String(e.an)), h('i', {}), h('span', {}, e.t))));
   // Le schéma en miniature, avec les couleurs de la légende : élu, élu par des élus, nommé
   const puce = (cls, t) => h('span', { class: 'in-d ' + cls }, t);
   const schema = h('span', { class: 'mini-inst' }, puce('autre', 'Les citoyens'), h('span', { class: 'fl-i' }, 'élisent ↓'),

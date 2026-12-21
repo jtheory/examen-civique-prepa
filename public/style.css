@@ -196,9 +196,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .rep strong{font-size:1.2rem;line-height:1.25}.rep-q{font-weight:700;color:var(--accent)}.rep-t .small{line-height:1.35}
 .apercu{flex:none;width:9.5rem;height:8rem;border-radius:12px;overflow:hidden;background:var(--bg);display:grid;place-items:center;pointer-events:none}
 .apercu .carte-bloc{margin:0;width:100%;height:100%}.apercu .plan text{font-size:11px}.apercu .carte-plan{width:100%;height:100%;border-radius:0}
-.mini-frise{position:relative;width:calc(100% - 2.6rem);height:100%}.mini-frise .axe{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--plein);border-radius:1px}
-.mini-frise .pt{position:absolute;top:50%;width:6px;height:6px;margin:-2px 0 0 -3px;border-radius:50%;background:var(--soft)}.mini-frise .pt.grand{width:11px;height:11px;margin:-4.5px 0 0 -5.5px;background:var(--plein);box-shadow:0 0 0 2px var(--bg)}
-.mini-frise b{position:absolute;font-size:.8rem;line-height:1;transform:translateX(-50%);font-variant-numeric:tabular-nums}
-.mini-frise b:nth-of-type(odd){top:calc(50% - 1.3rem)}.mini-frise b:nth-of-type(even){top:calc(50% + .75rem)}
+.mini-frise{position:relative;align-self:stretch;justify-self:stretch;display:flex;flex-direction:column;gap:.45rem;padding:.6rem 0 0 .5rem;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.mini-frise::before{content:'';position:absolute;left:calc(.5rem + 2.1rem + .3rem + 3px);top:0;bottom:0;width:2px;background:var(--line)}
+.mini-frise .ev{position:relative;display:flex;align-items:center;gap:.3rem;font-size:.66rem;line-height:1.2;white-space:nowrap}
+.mini-frise b{flex:none;width:2.1rem;text-align:right;font-variant-numeric:tabular-nums}
+.mini-frise i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--plein)}.mini-frise .ev>span{font-weight:600}
 .mini-inst{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.35rem;padding:.3rem}.mini-inst .in-d{font-size:.6rem;padding:.12rem .35rem}
 .mini-inst .fl-i{font-size:.62rem;color:var(--soft);font-style:italic;line-height:1}.mini-inst .ligne-i{display:flex;gap:.2rem}
